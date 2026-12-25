@@ -7,7 +7,7 @@
 
   const CARD = { width: 184, height: 66 };
   const SPACING = { x: 200, y: 124 };
-  const FIRST_GENERATIONS = 3; // generations opened at first, if they fit...
+  const FIRST_GENERATIONS = 2; // generations opened at first, if they fit...
   const FIRST_CARDS = 24; // ...within this many cards in each direction
 
   const NAME = 0, FAMC = 2, FAMS = 3; // fields of a person

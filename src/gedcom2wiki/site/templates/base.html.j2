@@ -28,7 +28,7 @@
       <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
     </div>
   </header>
-  <main>
+  <main{% block main_attributes %}{% endblock %}>
     {% block content %}{% endblock %}
   </main>
 </body>

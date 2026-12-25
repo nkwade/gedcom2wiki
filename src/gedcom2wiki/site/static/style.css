@@ -48,6 +48,8 @@ h3 { margin: 1.5rem 0 .5rem; font-size: 1.05rem; }
 .years { color: var(--muted); font-size: .875em; font-weight: 400; white-space: nowrap; }
 .hint { color: var(--muted); font-size: .9rem; }
 
+main.wide { max-width: none; }
+
 /* Header and search */
 
 .site-header {

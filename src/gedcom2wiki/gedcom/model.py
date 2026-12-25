@@ -50,10 +50,15 @@ class Fact:
 
     @property
     def place(self) -> str | None:
-        return self.value_of(GedcomTag.PLAC)
+        """The place, with even spacing: "Windsor,,England" is "Windsor, England"."""
+        parts = (self.value_of(GedcomTag.PLAC) or "").split(",")
+        return ", ".join(part.strip() for part in parts if part.strip()) or None
 
     @property
     def is_visible(self) -> bool:
+        """Whether this means something to a reader; "DIV N" says there was no divorce."""
+        if self.tag is GedcomTag.DIV and self.value == "N":
+            return False
         return self.tag not in HIDDEN_TAGS and not self.tag.name.startswith("_")
 
 
@@ -120,7 +125,7 @@ class Person:
                 # Slashes mark the surname: "Victoria /Hanover/"
                 _, _, rest = fact.value.partition("/")
                 surname = rest.partition("/")[0].strip()
-                name = " ".join(fact.value.replace("/", "").split())
+                name = " ".join(fact.value.replace("/", " ").split())
                 fact = replace(fact, value=name)
                 if self.name is None and name:  # the first name is the preferred one
                     self.name, self.surname = name, surname or None

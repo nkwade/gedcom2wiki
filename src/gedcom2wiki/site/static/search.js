@@ -40,8 +40,9 @@ window.gedcom2wiki = (() => {
     const words = normalize(query).split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     const matches = index.filter((entry) => words.every((word) => entry.text.includes(word)));
-    // Matches at the start of words first; people already come before families
-    const score = (entry) => words.filter((word) => entry.text.includes(` ${word}`)).length;
+    // Matches at the start of words first, then people before families
+    const score = (entry) =>
+      2 * words.filter((word) => entry.text.includes(` ${word}`)).length + (entry.folder === "persons");
     return matches.sort((a, b) => score(b) - score(a)).slice(0, MAX_RESULTS);
   }
 

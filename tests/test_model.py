@@ -27,6 +27,23 @@ def test_person():
     assert person.death == "Alive"
 
 
+def test_surname_without_a_space_before_it():
+    person = Person.from_record(fact("INDI", "I1", fact("NAME", "Mary/Windsor/")))
+    assert (person.name, person.surname) == ("Mary Windsor", "Windsor")
+
+
+def test_no_divorce_is_not_shown():
+    assert fact("DIV", "Y").is_visible
+    assert not fact("DIV", "N").is_visible
+
+
+def test_place_spacing():
+    assert fact("BIRT", "", fact("PLAC", "Windsor,,Berks, England")).place == (
+        "Windsor, Berks, England"
+    )
+    assert fact("BIRT", "", fact("PLAC", ",,")).place is None
+
+
 def test_death_with_and_without_a_date():
     dead = Person.from_record(fact("INDI", "I1", fact("DEAT", "Y")))
     dated = Person.from_record(
