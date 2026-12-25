@@ -44,7 +44,7 @@ This writes the site to `out/` and prints a link to open it in your browser. The
 Photos are saved in the output's `assets/` folder and are not downloaded again on later runs. Links in GEDCOM exports often expire, so keep that folder.
 
 ## Map
-A place is found by the names of its town, region and country. Positions in the GEDCOM file (`MAP`, `LATI` and `LONG`) are used first. Hollow pins are approximate, and places that were not found are listed below the map. A place with only one name, such as "Claremont", can end up in the wrong town. Writing the country after it, or adding its position in your family tree program, fixes that.
+A place is found by the names in it, from the country down to the state, county and town. If a town is not known in the area you named, the pin goes on that area and never on a town of the same name elsewhere. Positions in the GEDCOM file (`MAP`, `LATI` and `LONG`) are used first. Hollow pins are approximate, and places that were not found are listed below the map. A place with only one name, such as "Claremont", can still end up in the wrong town. Writing the state or country after it, or adding its position in your family tree program, fixes that. Towns with fewer than about 1,000 people are not in the list.
 
 Place positions come from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and the outlines of countries from [Natural Earth](https://www.naturalearthdata.com/).
 
@@ -69,6 +69,7 @@ uv run ruff check && uv run ruff format --check && uv run ty check && uv run pyt
 
 - `src/gedcom2wiki/gedcom/` reads the file into a `FamilyTree`
 - `validation.py`, `estimates.py`, `timeline.py`, `places.py`, `photos.py` and `biography.py` work on that tree
+- `gazetteer.py` finds where a place is
 - `src/gedcom2wiki/site/` turns it into pages, with the templates, styles and scripts
 - `tools/build_gazetteer.py` makes the list of places from GeoNames files
 

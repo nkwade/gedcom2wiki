@@ -1,7 +1,8 @@
 import pytest
 
+from gedcom2wiki.gazetteer import Finder, simplify
 from gedcom2wiki.gedcom.parser import parse_text
-from gedcom2wiki.places import collect_places, simplify, slugs
+from gedcom2wiki.places import collect_places, slugs
 
 
 def tree_with(*places: str):
@@ -66,8 +67,71 @@ def test_approximate_places(place, name):
     assert find(place) == [(name, True)]
 
 
+AMERICAN = [
+    # Never a namesake in another state
+    ("Cedar Creek, Delaware Co., Pa., USA", "Delaware County, Pennsylvania", True),
+    ("Cedar Creek, Delaware, PA, USA", "Delaware County, Pennsylvania", True),
+    ("Lakeside, Nevada, Arkansas, USA", "Nevada County, Arkansas", True),
+    ("Lakeside, Lycoming, Pennsylvania, USA", "Lycoming County, Pennsylvania", True),
+    ("Washington, Delaware Co., Pennsylvania", "Delaware County, Pennsylvania", True),
+    ("Chester City, Pennsylvania, USA", "Chester, Pennsylvania", False),
+    ("Washington, D.C.", "Washington, District of Columbia", False),
+    # No commas, or in an odd order
+    ("Erie PA", "Erie, Pennsylvania", False),
+    ("12 Avenue C Erie PA 16501", "Erie, Pennsylvania", False),
+    ("Allentown, PA Nursing Home", "Allentown, Pennsylvania", False),
+    ("Lancaster PA, Trinity Church", "Lancaster, Pennsylvania", False),
+    ("12 Elm CT, Erie, PA", "Erie, Pennsylvania", False),
+    ("Bucks Bristol Twp, Pennsylvania, USA", "Bristol, Pennsylvania", True),
+    ("Chester City Delaware, Pennsylvania", "Chester, Pennsylvania", False),
+    # A town, county and state of the same name
+    ("New York, New York, USA", "New York City, New York", False),
+    ("New York, USA", "New York", True),
+    ("Lycoming, Pennsylvania, USA", "Lycoming County, Pennsylvania", True),
+    ("Erie, Erie, Pennsylvania", "Erie, Pennsylvania", False),
+    ("Canton, St Lawrence Cty, N.Y.", "Canton, New York", False),
+]
+
+
+EUROPEAN = [
+    ("Tuam, Galway, Ireland", "Tuam, Connacht, Ireland", False),
+    ("Nowhere, Galway, Ireland", "Galway, Connacht, Ireland", True),
+    ("Ireland, United Kingdom", "Ireland", True),
+    ("Co. Sligo, Ireland", "Sligo, Connacht, Ireland", True),
+    ("Armagh, Ireland", "Armagh, Northern Ireland, United Kingdom", False),
+    ("Kingstown, Ireland", "Dún Laoghaire, Leinster, Ireland", False),
+    # Borders have changed
+    ("Minden, Saxony, Germany", "Minden, North Rhine-Westphalia, Germany", True),
+    ("Nancy, Lorraine", "Nancy, Grand Est, France", False),
+    # A comma where the line was wrapped
+    (
+        "St Germain-en-, Laye, France",
+        "Saint-Germain-en-Laye, Île-de-France, France",
+        False,
+    ),
+    ("Tower of London, London, England", "London, England, United Kingdom", False),
+]
+
+
+@pytest.fixture(scope="module")
+def finder() -> Finder:
+    return Finder([place for place, *_ in AMERICAN + EUROPEAN])
+
+
+@pytest.mark.parametrize(("place", "name", "approximate"), AMERICAN)
+def test_american_places(finder, place, name, approximate):
+    assert finder.find(place).name == f"{name}, United States"
+    assert finder.find(place).approximate == approximate
+
+
+@pytest.mark.parametrize(("place", "name", "approximate"), EUROPEAN)
+def test_european_places(finder, place, name, approximate):
+    assert finder.find(place).name == name
+    assert finder.find(place).approximate == approximate
+
+
 def test_places_that_cannot_be_found():
-    assert find("Xyzzy", "Palace", "at sea") == [None, None, None]
+    assert find("Xyzzy", "Palace", "at sea", "born 1910?") == [None] * 4
 
 
 def test_positions_in_the_file_come_first():
