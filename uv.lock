@@ -47,6 +47,7 @@ name = "gedcom2wiki"
 version = "0.2.0"
 source = { editable = "." }
 dependencies = [
+    { name = "httpx" },
     { name = "markupsafe" },
 ]
 
@@ -64,6 +65,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
     { name = "markupsafe", specifier = ">=3.0" },
     { name = "ollama", marker = "extra == 'llm'", specifier = ">=0.5" },
 ]

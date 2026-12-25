@@ -9,6 +9,7 @@ from enum import Enum
 from gedcom2wiki.gedcom.tags import GedcomTag
 
 UNKNOWN = "Unknown"
+PHOTO_FORMS = ("jpg", "jpeg", "png", "gif")
 
 
 class Sex(Enum):
@@ -48,6 +49,20 @@ class Fact:
     @property
     def place(self) -> str | None:
         return self.value_of(GedcomTag.PLAC)
+
+
+def _photo_urls(media: Fact) -> list[str]:
+    """Return the image files of an OBJE fact.
+
+    FORM sits next to FILE in GEDCOM 5.5 and below it in 5.5.1.
+    """
+    shared_form = media.value_of(GedcomTag.FORM)
+    files = [f for f in media.sub_facts if f.tag is GedcomTag.FILE and f.value]
+    return [
+        file.value
+        for file in files
+        if (file.value_of(GedcomTag.FORM) or shared_form or "").lower() in PHOTO_FORMS
+    ]
 
 
 @dataclass(slots=True, eq=False)
@@ -100,9 +115,7 @@ class Person:
                 fact = replace(fact, value=name)
                 self.name = fact.value or self.name
             case GedcomTag.OBJE:
-                url = fact.value_of(GedcomTag.FILE)
-                if url and fact.value_of(GedcomTag.FORM) in ("jpg", "png"):
-                    self.photo_urls.append(url)
+                self.photo_urls += _photo_urls(fact)
         self.facts.append(fact)
 
 

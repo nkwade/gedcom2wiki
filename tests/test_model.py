@@ -95,3 +95,16 @@ def test_family_with_missing_people():
     )
     assert tree.families["F1"].name == "Ann"
     assert tree.families["F2"].name == "Unknown"
+
+
+def test_photo_urls_in_both_gedcom_layouts():
+    person = Person.from_record(
+        fact(
+            "INDI",
+            "I1",
+            fact("OBJE", "", fact("FORM", "jpg"), fact("FILE", "http://x/1")),
+            fact("OBJE", "", fact("FILE", "http://x/2", fact("FORM", "PNG"))),
+            fact("OBJE", "", fact("FORM", "pdf"), fact("FILE", "http://x/3")),
+        )
+    )
+    assert person.photo_urls == ["http://x/1", "http://x/2"]
