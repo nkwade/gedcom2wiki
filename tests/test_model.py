@@ -76,3 +76,10 @@ def test_tree_links_families():
     assert tree.persons["I2"].fams == ["F1"]
     assert tree.persons["I3"].famc == ["F1"]
     assert tree.families["F1"].name == "Bob and Ann"
+
+
+def test_unlisted_sex_values_do_not_crash():
+    assert Sex.parse("X") is Sex.X
+    assert Sex.parse("m") is Sex.M
+    assert Sex.parse("") is Sex.U
+    assert Sex.parse("?") is Sex.U

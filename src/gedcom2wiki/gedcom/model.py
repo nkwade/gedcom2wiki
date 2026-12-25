@@ -14,7 +14,13 @@ UNKNOWN = "Unknown"
 class Sex(Enum):
     M = "Male"
     F = "Female"
+    X = "Other"
+    N = "Not recorded"
     U = "Unknown"
+
+    @classmethod
+    def parse(cls, code: str) -> Sex:
+        return cls.__members__.get(code.strip().upper(), cls.U)
 
 
 @dataclass(slots=True, eq=False)
@@ -76,7 +82,7 @@ class Person:
     def _add_fact(self, fact: Fact) -> None:
         match fact.tag:
             case GedcomTag.SEX:
-                self.sex = Sex[fact.value]
+                self.sex = Sex.parse(fact.value)
             case GedcomTag.BIRT:
                 self.birth_date = fact.date or self.birth_date
             case GedcomTag.DEAT:
