@@ -83,3 +83,15 @@ def test_unlisted_sex_values_do_not_crash():
     assert Sex.parse("m") is Sex.M
     assert Sex.parse("") is Sex.U
     assert Sex.parse("?") is Sex.U
+
+
+def test_family_with_missing_people():
+    tree = FamilyTree.from_records(
+        [
+            fact("INDI", "I1", fact("NAME", "Ann")),
+            fact("FAM", "F1", fact("HUSB", "I404"), fact("WIFE", "I1")),
+            fact("FAM", "F2", fact("HUSB", "I404"), fact("CHIL", "I405")),
+        ]
+    )
+    assert tree.families["F1"].name == "Ann"
+    assert tree.families["F2"].name == "Unknown"

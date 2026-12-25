@@ -197,7 +197,7 @@ class FamilyTree:
     def _link_families(self) -> None:
         """Name each family after its parents and link its members back to it."""
         for fam_id, family in self.families.items():
-            parents = [self.persons[p] for p in family.parents]
+            parents = [self.persons[p] for p in family.parents if p in self.persons]
             for parent in parents:
                 parent.fams.append(fam_id)
             names = [p.name for p in parents if p.name]
