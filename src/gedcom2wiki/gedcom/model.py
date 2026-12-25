@@ -68,6 +68,12 @@ class Person:
         return self.name or self.xref_id
 
     @property
+    def sort_key(self) -> tuple[str, str]:
+        """Order by last name, then the other names."""
+        *others, last = self.display_name.casefold().split()
+        return last, " ".join(others)
+
+    @property
     def death(self) -> str:
         """The death date, or whether the person is recorded as dead at all."""
         return self.death_date or ("Dead" if self.is_deceased else "Alive")

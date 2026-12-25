@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from gedcom2wiki.gedcom.model import FamilyTree
-from gedcom2wiki.validation import generate_validation_html
+from gedcom2wiki.validation import validate as find_issues
 from gedcom2wiki.wiki.templates.family_page import render_family_page
 from gedcom2wiki.wiki.templates.index_page import render_index_page
 from gedcom2wiki.wiki.templates.person_page import render_person_page
@@ -63,8 +63,8 @@ def generate_wiki_pages(
 
     # Generate data validation page
     if validate:
-        validation_html = generate_validation_html(family_tree)
-        report_html = render_report_page(validation_html, family_tree)
+        issues = find_issues(family_tree)
+        report_html = render_report_page(issues, family_tree)
         with open(
             os.path.join(output_path, "validation.html"), "w", encoding="utf-8"
         ) as f:
