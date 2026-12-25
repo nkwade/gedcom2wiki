@@ -19,6 +19,7 @@ dist/
 
 # Editors and system files
 .DS_Store
+*.swp
 .idea/
 .vscode/
 .VSCodeCounter/
