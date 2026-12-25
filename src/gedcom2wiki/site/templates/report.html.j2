@@ -1,23 +1,46 @@
 {% extends "base.html.j2" %}
 {% from "macros.html.j2" import person_link, family_link with context %}
 {% block title %}Data Validation Report{% endblock %}
+{% block section %}validation{% endblock %}
+{% block head %}
+<script src="static/list.js" defer></script>
+{% endblock %}
 {% block content %}
 <h1>Data Validation Report</h1>
-{% if not report %}
+{% if report %}
+<p class="lead">Possible mistakes and gaps in the family tree file. Mistakes are also marked on the page of each person.</p>
+<ul class="chips">
+  {% for category, issues in report.items() %}
+  <li><a href="#{{ category|slug }}">{{ category }} <span class="count">{{ issues|length|commas }}</span></a></li>
+  {% endfor %}
+</ul>
+<div class="list-tools">
+  <input type="search" data-filter="#list li" placeholder="Filter by name or problem" aria-label="Filter by name or problem" autocomplete="off">
+</div>
+{% else %}
 <p>No issues found in the family tree.</p>
 {% endif %}
+<div id="list">
 {% for category, issues in report.items() %}
+<section id="{{ category|slug }}">
 <details{{ ' open' if issues|length <= 20 }}>
-  <summary>{{ category }} <span class="count">{{ '{:,}'.format(issues|length) }}</span></summary>
-  <ul>
+  <summary>{{ category }} <span class="count">{{ issues|length|commas }}</span></summary>
+  <ul class="issues">
     {% for issue in issues %}
-    <li>
-      {% for id in issue.persons %}{{ person_link(id) }}{{ ', ' if not loop.last }}{% endfor %}
-      {{ issue.message }}
-      {% for id in issue.families %}{{ '(' if issue.persons }}{{ family_link(id) }}{{ ')' if issue.persons }}{% endfor %}
+    <li id="{{ issue_id(issue) }}">
+      <span>
+        {% for id in issue.persons %}{{ person_link(id) }}{{ ', ' if not loop.last }}{% endfor %}
+        {% if not issue.persons %}{% for id in issue.families %}{{ family_link(id) }}{% endfor %}{% endif %}
+      </span>
+      {% if issue.message %}
+      <span class="message">{{ issue.message }}{% if issue.persons %}{% for id in issue.families %} ({{ family_link(id, 'see family') }}){% endfor %}{% endif %}</span>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>
 </details>
+</section>
 {% endfor %}
+</div>
+<p id="no-matches" hidden>No matches.</p>
 {% endblock %}

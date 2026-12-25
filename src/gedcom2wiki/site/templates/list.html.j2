@@ -1,20 +1,31 @@
 {% extends "base.html.j2" %}
 {% block title %}{{ title }}{% endblock %}
+{% block section %}{{ title|replace('People', 'persons')|lower }}{% endblock %}
+{% block head %}
+<script src="static/list.js" defer></script>
+{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-<nav class="letters" aria-label="Jump to a letter">
-  {% for letter in letters %}
-  <a href="#{{ 'other' if letter == '#' else letter }}">{{ letter }}</a>
-  {% endfor %}
-</nav>
-{% for letter, rows in letters.items() %}
-<section id="{{ 'other' if letter == '#' else letter }}">
-  <h2>{{ letter }}</h2>
-  <ul class="columns">
-    {% for id, name, detail in rows %}
-    <li><a href="{{ page_url(folder, id) }}">{{ name }}</a>{% if detail %} <span class="years">{{ detail }}</span>{% endif %}</li>
+<h1>{{ title }} <span class="years">{{ letters.values()|map('length')|sum|commas }}</span></h1>
+{% block before_list %}{% endblock %}
+<div class="list-tools">
+  <input type="search" data-filter="#list li" placeholder="Filter {{ title|lower }}" aria-label="Filter {{ title|lower }}" autocomplete="off">
+  <nav class="letters" aria-label="Jump to a letter">
+    {% for letter in letters %}
+    <a href="#{{ 'other' if letter == '#' else letter }}">{{ letter }}</a>
     {% endfor %}
-  </ul>
-</section>
-{% endfor %}
+  </nav>
+</div>
+<div id="list">
+  {% for letter, rows in letters.items() %}
+  <section id="{{ 'other' if letter == '#' else letter }}">
+    <h2>{{ letter }}</h2>
+    <ul class="columns">
+      {% for row in rows %}
+      <li><a href="{{ row.url }}">{{ row.name }}</a>{% if row.detail %} <span class="years">{{ row.detail }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+<p id="no-matches" hidden>No matches.</p>
 {% endblock %}

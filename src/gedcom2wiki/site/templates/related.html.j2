@@ -1,0 +1,23 @@
+{% extends "base.html.j2" %}
+{% block title %}Relationships{% endblock %}
+{% block section %}related{% endblock %}
+{% block head %}
+<script src="static/data.js" defer></script>
+<script src="static/kinship.js" defer></script>
+<script src="static/related.js" defer></script>
+{% endblock %}
+{% block content %}
+<h1>How are they related?</h1>
+<noscript><p>Finding relationships needs JavaScript. The rest of the site works without it.</p></noscript>
+<form class="pair" autocomplete="off">
+  {% for number, name in [(1, 'First person'), (2, 'Second person')] %}
+  <div class="search" data-person="{{ number }}">
+    <label for="person-{{ number }}">{{ name }}</label>
+    <input id="person-{{ number }}" type="search" placeholder="Type a name" autocomplete="off" role="combobox"
+           aria-expanded="false" aria-controls="results-{{ number }}" aria-autocomplete="list">
+    <ul id="results-{{ number }}" class="results" role="listbox" aria-label="{{ name }}" hidden></ul>
+  </div>
+  {% endfor %}
+</form>
+<div id="answer" aria-live="polite"></div>
+{% endblock %}

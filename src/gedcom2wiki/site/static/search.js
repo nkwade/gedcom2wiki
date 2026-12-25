@@ -1,4 +1,4 @@
-// The search box on every page, and helpers shared with tree.js.
+// The search boxes on every page, and helpers shared with the other scripts.
 "use strict";
 
 window.gedcom2wiki = (() => {
@@ -27,101 +27,134 @@ window.gedcom2wiki = (() => {
   }
 
   const normalize = (text) =>
-    text.normalize("NFKD").replace(/\p{M}/gu, "").replace(/_/g, " ").toLowerCase();
+    text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
+  // Create an element: element("a", { className: "name", href: "#" }, "text", child)
+  function element(tag, properties = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), properties);
+    node.append(...children);
+    return node;
+  }
+
+  // Kinds are listed with the most wanted first; "extra" is searched but not shown
   let index;
-  async function search(query) {
-    const tree = await loadData();
-    index ??= [
-      ...Object.entries(tree.persons).map(([id, [name, years]]) => ({ folder: "persons", id, name, detail: years })),
-      ...Object.entries(tree.families).map(([id, [name]]) => ({ folder: "families", id, name: `Family of ${name}`, detail: "" })),
-    ].map((entry) => ({ ...entry, text: ` ${normalize(`${entry.name} ${entry.detail}`)}` }));
+  function buildIndex(tree) {
+    const people = Object.entries(tree.persons).map(([id, [name, years, , , , title]]) =>
+      ({ kind: "persons", id, name, detail: years, extra: title }));
+    const surnames = tree.surnames.map(([name, page, count]) =>
+      ({ kind: "surnames", id: page, name, detail: `surname · ${count}` }));
+    const families = Object.entries(tree.families).map(([id, [name]]) =>
+      ({ kind: "families", id, name: `Family of ${name}`, detail: "" }));
+    const places = tree.places.map(([name, page]) =>
+      ({ kind: "places", id: page, name, detail: "place" }));
+    return [...surnames, ...people, ...places, ...families].map((entry, order) => ({
+      ...entry,
+      order,
+      text: ` ${normalize(entry.name)}`,
+      more: ` ${normalize(`${entry.detail} ${entry.extra ?? ""}`)}`,
+    }));
+  }
 
-    const words = normalize(query).split(/\s+/).filter(Boolean);
+  async function search(query, kinds) {
+    index ??= buildIndex(await loadData());
+    const words = normalize(query).split(/[\s,]+/).filter(Boolean);
     if (!words.length) return [];
-    const matches = index.filter((entry) => words.every((word) => entry.text.includes(word)));
-    // Matches at the start of words first, then people before families
-    const score = (entry) =>
-      2 * words.filter((word) => entry.text.includes(` ${word}`)).length + (entry.folder === "persons");
-    return matches.sort((a, b) => score(b) - score(a)).slice(0, MAX_RESULTS);
+    // Names count most, and the start of a word more than its middle
+    const score = (entry) => {
+      let total = 0;
+      for (const word of words) {
+        if (entry.text.includes(` ${word}`)) total += 4;
+        else if (entry.text.includes(word)) total += 2;
+        else if (entry.more.includes(` ${word}`)) total += 1;
+        else return 0;
+      }
+      return total + (entry.text.trim() === words.join(" "));
+    };
+    return index
+      .filter((entry) => !kinds || kinds.includes(entry.kind))
+      .map((entry) => [score(entry), entry])
+      .filter(([points]) => points)
+      .sort(([a, first], [b, second]) => b - a || first.order - second.order)
+      .slice(0, MAX_RESULTS)
+      .map(([, entry]) => entry);
   }
 
-  const input = document.querySelector(".search input");
-  const list = document.getElementById("search-results");
-  const onTreePage = document.getElementById("tree") !== null;
-  let selected = -1;
+  // Make a search box work. By default a result is a link to its page; urlOf and
+  // onChoose can change where it leads and what else happens.
+  function searchBox(box, { kinds, urlOf, onChoose } = {}) {
+    const input = box.querySelector("input");
+    const list = box.querySelector(".results");
+    let selected = -1;
 
-  function close() {
-    list.hidden = true;
-    input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-    selected = -1;
-  }
-
-  function select(position) {
-    const items = [...list.querySelectorAll('[role="option"]')];
-    if (!items.length) return;
-    selected = (position + items.length) % items.length;
-    items.forEach((item, i) => item.setAttribute("aria-selected", String(i === selected)));
-    items[selected].scrollIntoView({ block: "nearest" });
-    input.setAttribute("aria-activedescendant", items[selected].id);
-  }
-
-  function show(results) {
-    list.replaceChildren(
-      ...results.map((entry, i) => {
-        const item = document.createElement("li");
-        item.id = `search-result-${i}`;
-        item.role = "option";
-        const link = document.createElement("a");
-        link.tabIndex = -1;
-        link.href = onTreePage && entry.folder === "persons"
-          ? `#${encodeURIComponent(entry.id)}`
-          : pageUrl(entry.folder, entry.id);
-        const detail = document.createElement("span");
-        detail.className = "years";
-        detail.textContent = entry.detail;
-        link.append(entry.name, " ", detail);
-        item.append(link);
-        return item;
-      }),
-    );
-    if (!results.length) {
-      const item = document.createElement("li");
-      item.className = "empty";
-      item.textContent = "No matches";
-      list.append(item);
+    function close() {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      selected = -1;
     }
-    list.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-    selected = -1;
-    input.removeAttribute("aria-activedescendant");
+
+    function select(position) {
+      const items = [...list.querySelectorAll('[role="option"]')];
+      if (!items.length) return;
+      selected = (position + items.length) % items.length;
+      items.forEach((item, i) => item.setAttribute("aria-selected", String(i === selected)));
+      items[selected].scrollIntoView({ block: "nearest" });
+      input.setAttribute("aria-activedescendant", items[selected].id);
+    }
+
+    function show(results) {
+      list.replaceChildren(...results.map((entry, i) => {
+        const url = urlOf?.(entry) ?? pageUrl(entry.kind, entry.id);
+        const link = element("a", { href: url, tabIndex: -1 },
+          element("span", {}, entry.name),
+          element("span", { className: "years", textContent: entry.detail }));
+        link.addEventListener("click", (event) => {
+          input.value = "";
+          close();
+          if (onChoose) {
+            event.preventDefault();
+            onChoose(entry);
+          }
+        });
+        return element("li", { id: `${list.id}-${i}`, role: "option" }, link);
+      }));
+      if (!results.length) list.append(element("li", { className: "empty" }, "No matches"));
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      input.removeAttribute("aria-activedescendant");
+      selected = -1;
+    }
+
+    input.addEventListener("focus", () => loadData().catch(() => {}), { once: true });
+    input.addEventListener("input", async () => {
+      const query = input.value;
+      if (!query.trim()) return close();
+      const results = await search(query, kinds);
+      if (query === input.value) show(results); // ignore answers to older queries
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault(); // never submit a form
+      if (list.hidden) return;
+      if (event.key === "ArrowDown") select(selected + 1);
+      else if (event.key === "ArrowUp") select(selected < 0 ? -1 : selected - 1);
+      else if (event.key === "Enter") list.querySelectorAll("a")[Math.max(selected, 0)]?.click();
+      else if (event.key === "Escape") close();
+      else return;
+      event.preventDefault();
+    });
+    document.addEventListener("click", (event) => {
+      if (!box.contains(event.target)) close();
+    });
   }
 
-  input.addEventListener("focus", () => loadData().catch(() => {}), { once: true });
-  input.addEventListener("input", async () => {
-    const query = input.value;
-    if (!query.trim()) return close();
-    const results = await search(query);
-    if (query === input.value) show(results); // ignore answers to older queries
-  });
-  input.addEventListener("keydown", (event) => {
-    if (list.hidden) return;
-    if (event.key === "ArrowDown") select(selected + 1);
-    else if (event.key === "ArrowUp") select(selected < 0 ? -1 : selected - 1);
-    else if (event.key === "Enter") list.querySelectorAll("a")[Math.max(selected, 0)]?.click();
-    else if (event.key === "Escape") close();
-    else return;
-    event.preventDefault();
-  });
-  list.addEventListener("click", (event) => {
-    if (!event.target.closest("a")) return;
-    input.value = "";
-    close();
-  });
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".search")) close();
-  });
+  const main = document.querySelector("[data-search]");
+  const onTreePage = document.getElementById("tree") !== null;
+  if (main) {
+    searchBox(main, {
+      urlOf: (entry) =>
+        onTreePage && entry.kind === "persons" ? `#${encodeURIComponent(entry.id)}` : null,
+    });
+  }
 
-  return { pageUrl };
+  return { pageUrl, element, normalize, searchBox };
 })();

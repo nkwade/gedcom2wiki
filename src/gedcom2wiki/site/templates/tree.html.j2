@@ -1,5 +1,6 @@
 {% extends "base.html.j2" %}
 {% block title %}Tree{% endblock %}
+{% block section %}tree{% endblock %}
 {% block head %}
 <script src="static/vendor/d3.min.js" defer></script>
 <script src="static/data.js" defer></script>
@@ -16,6 +17,12 @@
   <div class="tree-canvas">
     <svg class="tree-links" aria-hidden="true"></svg>
     <div class="tree-cards"></div>
+  </div>
+  <div class="controls">
+    <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="fit" aria-label="Show the whole tree">⤢</button>
+    <button type="button" data-zoom="reset" aria-label="Back to the start">⌂</button>
   </div>
 </div>
 {% endblock %}

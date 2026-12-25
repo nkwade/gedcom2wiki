@@ -41,6 +41,19 @@ def years(person: Person) -> str:
     return f"d. {death}" if death else ""
 
 
+def slug(text: str) -> str:
+    """Return an ID for a heading."""
+    return "-".join(re.findall(r"[a-z0-9]+", text.casefold()))
+
+
+def marked_surname(person: Person) -> Markup:
+    """Return the name with the surname in bold."""
+    name, surname = person.display_name, person.surname
+    if not surname or not name.endswith(f" {surname}"):
+        return escape(name)
+    return Markup("{} <b>{}</b>").format(name.removesuffix(surname).rstrip(), surname)
+
+
 def rich_text(value: str) -> Markup:
     """Format a note, keeping simple HTML that some programs put in them."""
     text = html.unescape(value)

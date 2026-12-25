@@ -1,0 +1,10 @@
+<div id="map" class="map"{% if place is defined %} data-place="{{ place.slug }}"{% endif %}>
+  <svg role="img" aria-label="Map{{ ' of places' if place is not defined else ' of ' ~ place.name }}"></svg>
+  <div class="controls">
+    <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="fit" aria-label="Show everything">⤢</button>
+  </div>
+  <div class="popup" hidden></div>
+  <noscript><p>The map needs JavaScript. Everything on it is also in the list.</p></noscript>
+</div>

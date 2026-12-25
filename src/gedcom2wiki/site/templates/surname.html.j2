@@ -1,0 +1,23 @@
+{% extends "base.html.j2" %}
+{% from "macros.html.j2" import place_link with context %}
+{% block title %}{{ surname.name }}{% endblock %}
+{% block section %}surnames{% endblock %}
+{% block content %}
+<h1>{{ surname.name }} <span class="years">{{ persons|length|commas }} {{ 'person' if persons|length == 1 else 'people' }}</span></h1>
+<div class="scroll">
+<table>
+  <thead><tr><th>Name</th><th>Born</th><th>Died</th><th>Birthplace</th></tr></thead>
+  <tbody>
+    {% for id, person in persons %}
+    {% set birth = person.first(tag.BIRT) %}
+    <tr>
+      <td><a href="../{{ page_url('persons', id) }}">{{ person.display_name }}</a></td>
+      <td>{{ person.birth_date|date }}</td>
+      <td>{{ person.death_date|date }}</td>
+      <td>{% if birth and birth.place %}{{ place_link(birth.place) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

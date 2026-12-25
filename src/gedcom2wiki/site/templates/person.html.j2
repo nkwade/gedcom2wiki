@@ -1,91 +1,166 @@
 {% extends "base.html.j2" %}
-{% from "macros.html.j2" import person_link, family_link, fact_list with context %}
+{% from "macros.html.j2" import person_link, family_link, person_card, place_link, warning, fact_value, fact_details, fact_list with context %}
 {% block title %}{{ person.display_name }}{% endblock %}
+{% block section %}persons{% endblock %}
+{% block main_attributes %} class="article"{% endblock %}
 {% block content %}
-<h1>{{ person.display_name }}{% if person|years %} <span class="years">{{ person|years }}</span>{% endif %}</h1>
+{% set has_family = person.famc or person.fams %}
+<header class="article-title">
+  <h1>{{ person.name or 'Unknown name' }}</h1>
+  {% if person.title or person|years %}
+  <p class="subtitle">{{ person.title or '' }}{{ ' · ' if person.title and person|years }}{{ person|years }}</p>
+  {% endif %}
+</header>
 
-<aside class="infobox">
+<nav class="contents" aria-label="On this page">
+  <p>Contents</p>
+  <ul>
+    {% for id, name, shown in [
+      ('biography', 'Biography', biography),
+      ('life', 'Life', periods),
+      ('family', 'Family', true),
+      ('notes', 'Notes', notes),
+      ('facts', 'More facts', facts),
+      ('photos', 'Photos', photos|length > 1),
+    ] if shown %}
+    <li><a href="#{{ id }}">{{ name }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+<aside class="infobox" aria-label="Summary">
   {% if photos %}
   <img src="{{ root }}{{ photos[0] }}" alt="{{ person.display_name }}">
   {% endif %}
-  <dl class="details">
-    <dt>Sex</dt><dd>{{ person.sex.value if person.sex else 'Unknown' }}</dd>
-    <dt>Birth</dt><dd>{{ person.birth_date or 'Unknown' }}{% if birth and birth.place %}<br>{{ birth.place }}{% endif %}</dd>
-    <dt>Death</dt><dd>{{ person.death }}{% if death and death.place %}<br>{{ death.place }}{% endif %}</dd>
+  {% for issue in warnings.other %}{{ warning(issue, person.xref_id) }}{% endfor %}
+  <dl>
+    <dt>Born</dt>
+    <dd>{{ person.birth_date|date or 'Unknown' }}{% if birth and birth.place %}<br>{{ place_link(birth.place) }}{% endif %}
+      {% for issue in warnings.birth %}{{ warning(issue, person.xref_id) }}{% endfor %}
+    </dd>
+    {% if person.is_deceased %}
+    <dt>Died</dt>
+    <dd>{{ person.death_date|date or 'Date unknown' }}{% if age %} <span class="years">(aged {{ age }})</span>{% endif %}{% if death and death.place %}<br>{{ place_link(death.place) }}{% endif %}
+    {% else %}
+    <dt>Status</dt>
+    <dd>Alive
+    {% endif %}
+      {% for issue in warnings.death %}{{ warning(issue, person.xref_id) }}{% endfor %}
+    </dd>
+    {% if burial and burial.place %}
+    <dt>Buried</dt><dd>{{ place_link(burial.place) }}</dd>
+    {% endif %}
+    {% if person.sex %}
+    <dt>Sex</dt><dd>{{ person.sex.value }}</dd>
+    {% endif %}
+    {% if person.surname %}
+    <dt>Surname</dt><dd><a href="{{ root }}{{ surname_url(person.surname) }}">{{ person.surname }}</a></dd>
+    {% endif %}
   </dl>
-  <a class="button" href="{{ root }}tree.html#{{ person.xref_id|urlencode }}">View in tree</a>
+  <div class="actions">
+    <a class="button" href="{{ root }}tree.html#{{ person.xref_id|urlencode }}">View in tree</a>
+    <a class="button" href="{{ root }}related.html#{{ person.xref_id|urlencode }}">Find a relationship</a>
+  </div>
 </aside>
 
-{% if biography %}
-<section>
-  <h2>Biography</h2>
-  <div class="note plain">{{ biography }}</div>
-  <p class="hint">Written by an AI model from the facts on this page. It may contain mistakes.</p>
-</section>
-{% endif %}
-
-<section>
-  <h2>Family</h2>
-  {% for id in person.famc %}
-  {% set family = tree.families[id] %}
-  <h3>{{ family_link(id, 'Parents and siblings') }}</h3>
-  <dl class="details">
-    {% if family.parents|known %}
-    <dt>Parents</dt>
-    <dd>{% for parent in family.parents|known %}<div>{{ person_link(parent) }}</div>{% endfor %}</dd>
-    {% endif %}
-    {% set siblings = family.children|known|reject('equalto', person.xref_id)|list %}
-    {% if siblings %}
-    <dt>Siblings</dt>
-    <dd>{% for sibling in siblings %}<div>{{ person_link(sibling) }}</div>{% endfor %}</dd>
-    {% endif %}
-  </dl>
-  {% endfor %}
-  {% for id in person.fams %}
-  {% set family = tree.families[id] %}
-  {% set spouses = family.parents|known|reject('equalto', person.xref_id)|list %}
-  <h3>{{ family_link(id, 'Spouse and children' if spouses else 'Children') }}</h3>
-  <dl class="details">
-    {% if spouses %}
-    <dt>Spouse</dt>
-    <dd>{% for spouse in spouses %}<div>{{ person_link(spouse) }}</div>{% endfor %}</dd>
-    {% endif %}
-    {% for fact in family.facts if fact.tag.name in ('MARR', 'DIV') and (fact.date or fact.place) %}
-    <dt>{{ fact.label }}</dt><dd>{{ [fact.date, fact.place]|select|join(' · ') }}</dd>
-    {% endfor %}
-    {% if family.children|known %}
-    <dt>Children</dt>
-    <dd>{% for child in family.children|known %}<div>{{ person_link(child) }}</div>{% endfor %}</dd>
-    {% endif %}
-  </dl>
-  {% endfor %}
-  {% if not person.famc and not person.fams %}
-  <p>No families are linked to this person.</p>
+<div class="article-body">
+  {% if lead %}
+  <p class="lead">{{ lead }}</p>
   {% endif %}
-</section>
 
-{% if periods %}
-<section>
-  <h2>Life</h2>
-  {% for period in periods %}
-  <h3>{{ period.title }}{% if period.first_year %} <span class="years">{{ period.first_year }}–{{ period.last_year or '' }}</span>{% endif %}</h3>
-  {{ fact_list(period.facts) }}
-  {% endfor %}
-</section>
-{% endif %}
+  {% if biography %}
+  <section id="biography">
+    <h2>Biography</h2>
+    <div class="note plain">{{ biography }}</div>
+    <p class="hint">Written by an AI model from the facts on this page. It may contain mistakes.</p>
+  </section>
+  {% endif %}
 
-{% if photos|length > 1 %}
-<section>
-  <h2>Photos</h2>
-  <div class="gallery">
-    {% for photo in photos %}
-    <a href="{{ root }}{{ photo }}"><img src="{{ root }}{{ photo }}" alt="Photo {{ loop.index }} of {{ person.display_name }}" loading="lazy"></a>
+  {% if periods %}
+  <section id="life">
+    <h2>Life</h2>
+    {% for period in periods %}
+    {% if period.first_year %}
+    <h3>{{ period.title }} <span class="years">{{ period.first_year }}–{{ period.last_year or '' }}</span></h3>
+    {% endif %}
+    <ol class="timeline">
+      {% for event in period.facts %}
+      <li{% if not event.relatives and event.fact and event.fact.tag.name in ('BIRT', 'DEAT') %} class="major"{% endif %}>
+        <div class="date">{{ event.date|date }}{% if event.age %}<span class="age">age {{ event.age }}</span>{% endif %}</div>
+        <div>
+          <span class="event">{{ event.label }}{% for id in event.relatives %}{{ ',' if not loop.first }} {{ person_link(id) }}{% endfor %}</span>
+          {% if event.fact and not event.relatives and event.fact.value %}{{ fact_value(event.fact) }}{% endif %}
+          {% if event.place %}<div class="where">{{ place_link(event.place) }}</div>{% endif %}
+          {% if event.fact %}{{ fact_details(event.fact) }}{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
     {% endfor %}
-  </div>
-</section>
-{% endif %}
+  </section>
+  {% endif %}
 
-{% if uncited %}
-<p class="hint">Missing a source: {{ uncited|map(attribute='label')|join(', ') }}</p>
-{% endif %}
+  <section id="family">
+    <h2>Family</h2>
+    {% for id in person.famc %}
+    {% set family = tree.families[id] %}
+    {% set siblings = family.children|known|reject('equalto', person.xref_id)|list %}
+    {% if family.parents|known %}
+    <h3>{{ family_link(id, 'Parents') }}</h3>
+    <div class="cards">{% for parent in family.parents|known %}{{ person_card(parent) }}{% endfor %}</div>
+    {% endif %}
+    {% if siblings %}
+    <h3>{{ family_link(id, 'Siblings') }}</h3>
+    <div class="cards">{% for sibling in siblings %}{{ person_card(sibling) }}{% endfor %}</div>
+    {% endif %}
+    {% endfor %}
+    {% for id in person.fams %}
+    {% set family = tree.families[id] %}
+    {% set spouses = family.parents|known|reject('equalto', person.xref_id)|list %}
+    {% set children = family.children|known %}
+    {% if spouses or children %}
+    <h3>{{ family_link(id, 'Family with ' ~ spouses|map('person_name')|join(' and ') if spouses else 'Children') }}</h3>
+    <div class="cards">
+      {% for spouse in spouses %}{{ person_card(spouse, 'Spouse') }}{% endfor %}
+      {% for child in children %}{{ person_card(child, 'Child') }}{% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% if not has_family %}
+    <p>No families are linked to this person.</p>
+    {% endif %}
+  </section>
+
+  {% if notes %}
+  <section id="notes">
+    <h2>Notes</h2>
+    {% for note in notes %}
+    {{ note.value|rich_text }}
+    {{ fact_details(note) }}
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if facts %}
+  <section id="facts">
+    <h2>More facts</h2>
+    {{ fact_list(facts) }}
+  </section>
+  {% endif %}
+
+  {% if photos|length > 1 %}
+  <section id="photos">
+    <h2>Photos</h2>
+    <div class="gallery">
+      {% for photo in photos %}
+      <a href="{{ root }}{{ photo }}"><img src="{{ root }}{{ photo }}" alt="Photo {{ loop.index }} of {{ person.display_name }}" loading="lazy"></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if uncited %}
+  <p class="hint">Missing a source: {{ uncited|map(attribute='label')|join(', ') }}</p>
+  {% endif %}
+</div>
 {% endblock %}

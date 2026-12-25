@@ -1,0 +1,35 @@
+{% extends "base.html.j2" %}
+{% from "macros.html.j2" import person_link, family_link with context %}
+{% block title %}{{ place.name }}{% endblock %}
+{% block section %}places{% endblock %}
+{% block head %}
+{% if place.location %}{% include "map-scripts.html.j2" %}{% endif %}
+{% endblock %}
+{% block content %}
+<h1>{{ place.name }}</h1>
+{% if place.location %}
+{% include "map.html.j2" %}
+<p class="hint">
+  {% if not place.location.name %}The position is from the family tree file.
+  {% else %}Shown at {{ place.location.name }}{{ ' (approximate)' if place.location.approximate }}. Position from <a href="https://www.geonames.org/">GeoNames</a>.
+  {% endif %}
+</p>
+{% endif %}
+{% for title, events in sections.items() %}
+<section>
+  <h2>{{ title }} <span class="count">{{ events|length|commas }}</span></h2>
+  <ul class="events">
+    {% for event in events %}
+    <li>
+      <span class="date">{{ event.fact.date|date or 'No date' }}</span>
+      <span>
+        {% if title == 'Other events' %}{{ event.fact.label }}: {% endif %}
+        {% for id in event.persons %}{{ ' and ' if not loop.first }}{{ person_link(id) }}{% endfor %}
+        {% if event.family and not event.persons %}{{ family_link(event.family) }}{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

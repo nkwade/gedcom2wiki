@@ -1,0 +1,31 @@
+{% extends "list.html.j2" %}
+{% block head %}
+{{ super() }}
+{% include "map-scripts.html.j2" %}
+{% endblock %}
+{% block before_list %}
+{% if letters %}
+<div class="map-tools" role="group" aria-label="Show on the map">
+  {% for kind, name in [(0, 'Births'), (1, 'Marriages'), (2, 'Deaths'), (3, 'Burials'), (4, 'Other')] %}
+  <label class="chip"><input type="checkbox" value="{{ kind }}" checked> {{ name }}</label>
+  {% endfor %}
+</div>
+{% include "map.html.j2" %}
+<p class="hint">Hollow pins are approximate: only the region or country is known, or the place is a guess from the name of a building.
+  Positions come from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and were looked up offline.
+  Drag to move, and hold Ctrl or ⌘ while scrolling to zoom.</p>
+{% if not_found %}
+<details>
+  <summary>Not on the map <span class="count">{{ not_found|length|commas }}</span></summary>
+  <p class="hint">Add a position to these places in your family tree program to show them.</p>
+  <ul class="columns">
+    {% for place in not_found %}
+    <li><a href="places/{{ place.slug }}.html">{{ place.name }}</a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% else %}
+<p>There are no places in this tree.</p>
+{% endif %}
+{% endblock %}

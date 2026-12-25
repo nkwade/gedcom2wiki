@@ -1,9 +1,10 @@
 {% extends "base.html.j2" %}
 {% from "macros.html.j2" import fact_list with context %}
 {% block title %}{{ source.display_name }}{% endblock %}
+{% block section %}sources{% endblock %}
 {% block content %}
 <h1>{{ source.display_name }}</h1>
-<dl class="details">
+<dl class="facts">
   <dt>Origin</dt><dd>{{ source.origin or 'Unknown' }}</dd>
   <dt>Publisher</dt><dd>{{ source.publisher or 'Unknown' }}</dd>
   {% if source.link %}
@@ -16,7 +17,7 @@
 <h2>Details</h2>
 {{ fact_list(facts) }}
 {% endif %}
-<h2>Cited by</h2>
+<h2>Cited by <span class="count">{{ cited_by|length|commas }}</span></h2>
 {% if cited_by %}
 <ul class="columns">
   {% for folder, id, name in cited_by %}

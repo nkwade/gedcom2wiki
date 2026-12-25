@@ -9,27 +9,31 @@
   {% block head %}{% endblock %}
 </head>
 <body data-root="{{ root }}">
+  <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
+    <a class="home" href="{{ root }}index.html">Family Tree</a>
     <nav aria-label="Main">
-      <a class="home" href="{{ root }}index.html">Family Tree</a>
-      <a href="{{ root }}persons.html">People</a>
-      <a href="{{ root }}families.html">Families</a>
-      {% if tree.sources %}
-      <a href="{{ root }}sources.html">Sources</a>
-      {% endif %}
-      <a href="{{ root }}tree.html">Tree</a>
-      {% if include_report %}
-      <a href="{{ root }}validation.html">Report</a>
-      {% endif %}
+      {% for file, name, shown in [
+        ('persons', 'People', true),
+        ('families', 'Families', true),
+        ('surnames', 'Surnames', true),
+        ('places', 'Places', true),
+        ('sources', 'Sources', tree.sources),
+        ('tree', 'Tree', true),
+        ('related', 'Relationships', true),
+        ('validation', 'Report', include_report),
+      ] if shown %}
+      <a href="{{ root }}{{ file }}.html"{% if self.section()|trim == file %} aria-current="page"{% endif %}>{{ name }}</a>
+      {% endfor %}
     </nav>
-    <div class="search">
-      <input type="search" placeholder="Search people and families" aria-label="Search people and families"
-             autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
-      <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
-    </div>
+    {% block header_search %}
+    {% include "search.html.j2" %}
+    {% endblock %}
   </header>
-  <main{% block main_attributes %}{% endblock %}>
+  <main id="content"{% block main_attributes %}{% endblock %}>
     {% block content %}{% endblock %}
   </main>
 </body>
 </html>
+{# The menu entry that is marked as the current page #}
+{% if false %}{% block section %}{% endblock %}{% endif %}

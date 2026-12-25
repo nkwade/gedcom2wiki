@@ -1,25 +1,69 @@
 {% extends "base.html.j2" %}
+{% from "macros.html.j2" import person_link with context %}
 {% block title %}Home{% endblock %}
+{% block head %}
+<script src="static/days.js" defer></script>
+<script src="static/home.js" defer></script>
+{% endblock %}
+{% block header_search %}{% endblock %}
 {% block content %}
-<h1>Family Tree</h1>
-<ul class="stats">
-  <li><a href="persons.html"><strong>{{ '{:,}'.format(tree.persons|length) }}</strong> people</a></li>
-  <li><a href="families.html"><strong>{{ '{:,}'.format(tree.families|length) }}</strong> families</a></li>
-  {% if tree.sources %}
-  <li><a href="sources.html"><strong>{{ '{:,}'.format(tree.sources|length) }}</strong> sources</a></li>
+<section class="hero">
+  <h1>Family Tree</h1>
+  <p class="subtitle">{{ tree.persons|length|commas }} people in {{ tree.families|length|commas }} families{% if years %}, born between {{ years[0] }} and {{ years[1] }}{% endif %}</p>
+  {% include "search.html.j2" %}
+  <p>or <a href="tree.html">explore the tree</a>, <a href="places.html">look at the map</a> or <a href="related.html">find out how two people are related</a></p>
+</section>
+
+{% if highlights %}
+<section>
+  <h2>People to start with</h2>
+  <div class="cards">
+    {% for item in highlights %}
+    <a class="card" href="{{ page_url('persons', item.person) }}">
+      <span class="role">{{ item.label }}</span>
+      <span class="name">{{ tree.persons[item.person].display_name }}</span>
+      <span class="years">{{ item.detail or tree.persons[item.person]|years }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section id="on-this-day" hidden>
+  <h2>On this day</h2>
+  <ul class="days"></ul>
+</section>
+
+<div class="halves">
+  {% if surnames %}
+  <section>
+    <h2>Surnames</h2>
+    <ul class="chips">
+      {% for surname in surnames %}
+      <li><a href="surnames/{{ surname.slug }}.html">{{ surname.name }} <span class="count">{{ surname.persons|length|commas }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% if surname_count > surnames|length %}<p><a href="surnames.html">All {{ surname_count|commas }} surnames</a></p>{% endif %}
+  </section>
   {% endif %}
-  {% if first_year %}
-  <li><span><strong>{{ first_year }}</strong> earliest birth</span></li>
+  {% if places %}
+  <section>
+    <h2>Places</h2>
+    <ul class="chips">
+      {% for place in places %}
+      <li><a href="places/{{ place.slug }}.html">{{ place.name }} <span class="count">{{ place.events|length|commas }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% if place_count > places|length %}<p><a href="places.html">All {{ place_count|commas }} places</a></p>{% endif %}
+  </section>
   {% endif %}
-</ul>
-<p>Search for someone above, browse the lists, or <a href="tree.html">explore the tree</a>.</p>
+</div>
+
 {% set details = (tree.header.sub_facts if tree.header else [])|selectattr('value')|rejectattr('tag.name', 'in', ['OTHER', 'SUBM', 'NOTE'])|list %}
 {% if details %}
-<h2>About this file</h2>
-<dl class="details">
-  {% for fact in details %}
-  <dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd>
-  {% endfor %}
-</dl>
+<footer class="hint">
+  Made from
+  {% for fact in details %}{{ fact.label|lower }}: {{ fact.value|date if fact.tag.name == 'DATE' else fact.value }}{{ ', ' if not loop.last }}{% endfor %}
+</footer>
 {% endif %}
 {% endblock %}
