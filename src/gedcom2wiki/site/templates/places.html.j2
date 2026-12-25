@@ -6,8 +6,8 @@
 {% block before_list %}
 {% if letters %}
 <div class="map-tools" role="group" aria-label="Show on the map">
-  {% for kind, name in [(0, 'Births'), (1, 'Marriages'), (2, 'Deaths'), (3, 'Burials'), (4, 'Other')] if kinds[kind] %}
-  <label class="chip"><input type="checkbox" value="{{ kind }}" checked> {{ name }}</label>
+  {% for number, name in map_filters %}
+  <label class="chip"><input type="checkbox" value="{{ number }}" checked> {{ name }}</label>
   {% endfor %}
 </div>
 {% include "map.html.j2" %}
@@ -20,7 +20,7 @@
   <p class="hint">Add a position to these places in your family tree program to show them.</p>
   <ul class="columns">
     {% for place in not_found %}
-    <li><a href="places/{{ place.slug }}.html">{{ place.name }}</a></li>
+    <li><a href="{{ page_url('places', place.slug) }}">{{ place.name }}</a></li>
     {% endfor %}
   </ul>
 </details>

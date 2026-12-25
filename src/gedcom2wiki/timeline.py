@@ -113,7 +113,7 @@ def _own_events(person: Person) -> Iterator[LifeEvent]:
 
 def _family_events(person: Person, tree: FamilyTree) -> Iterator[LifeEvent]:
     def known(ids: list[str]) -> list[str]:
-        return [i for i in ids if i in tree.persons and i != person.xref_id]
+        return tree.known(ids, besides=person.xref_id)
 
     def deaths(ids: list[str], words: dict[Sex, str], word: str) -> Iterator[LifeEvent]:
         for person_id in ids:

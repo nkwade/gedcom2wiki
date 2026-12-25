@@ -1,6 +1,5 @@
 {% extends "base.html.j2" %}
 {% block title %}{{ title }}{% endblock %}
-{% block section %}{{ title|replace('People', 'persons')|lower }}{% endblock %}
 {% block head %}
 <script src="static/list.js" defer></script>
 {% endblock %}
@@ -14,7 +13,7 @@
     <a href="#{{ 'other' if letter == '#' else letter }}">{{ letter }}</a>
     {% endfor %}
   </nav>
-  <button type="button" id="toggle-all" hidden>Collapse all</button>
+  <button type="button" class="chip" id="toggle-all" hidden>Collapse all</button>
 </div>
 <div id="list">
   {% for letter, rows in letters.items() %}

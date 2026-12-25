@@ -6,13 +6,34 @@ lived is private.
 
 import logging
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from gedcom2wiki.gazetteer import Finder, Location, simplify
 from gedcom2wiki.gedcom.model import Fact, FamilyTree
+from gedcom2wiki.gedcom.tags import GedcomTag
 
 log = logging.getLogger(__name__)
+
+# The headings on a place's page, and the events below each
+EVENT_SECTIONS = {
+    "Births": (GedcomTag.BIRT,),
+    "Christenings": (GedcomTag.CHR, GedcomTag.BAPM, GedcomTag.CHRA),
+    "Marriages": (GedcomTag.MARR,),
+    "Deaths": (GedcomTag.DEAT,),
+    "Burials": (GedcomTag.BURI, GedcomTag.CREM),
+}
+OTHER_EVENTS = "Other events"
+SECTION_OF = {tag: title for title, tags in EVENT_SECTIONS.items() for tag in tags}
+# What the map can be filtered by, and the sections that each filter shows
+MAP_FILTERS = {
+    "Births": ("Births", "Christenings"),
+    "Marriages": ("Marriages",),
+    "Deaths": ("Deaths",),
+    "Burials": ("Burials",),
+    "Other": (OTHER_EVENTS,),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +42,10 @@ class PlaceEvent:
     persons: tuple[str, ...]
     family: str | None = None
 
+    @property
+    def section(self) -> str:
+        return SECTION_OF.get(self.fact.tag, OTHER_EVENTS)
+
 
 @dataclass(slots=True, eq=False)
 class Place:
@@ -28,6 +53,11 @@ class Place:
     slug: str = ""  # the name of its page
     events: list[PlaceEvent] = field(default_factory=list)
     location: Location | None = None
+
+    def filter_counts(self) -> list[int]:
+        """Return the number of events that each of the map's filters shows."""
+        counts = Counter(event.section for event in self.events)
+        return [sum(counts[s] for s in sections) for sections in MAP_FILTERS.values()]
 
 
 def slugs(names: dict[str, str]) -> dict[str, str]:
@@ -64,8 +94,7 @@ def collect_places(tree: FamilyTree) -> dict[str, Place]:
     for person_id, person in tree.persons.items():
         add(person.facts, (person_id,), None)
     for family_id, family in tree.families.items():
-        spouses = tuple(i for i in family.parents if i in tree.persons)
-        add(family.facts, spouses, family_id)
+        add(family.facts, tuple(tree.known(family.parents)), family_id)
 
     names = {key: place.name for key, place in places.items()}
     for key, slug in slugs(names).items():

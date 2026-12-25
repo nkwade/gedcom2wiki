@@ -19,20 +19,20 @@
 {% endif %}
 {% endmacro %}
 
-{% macro person_card(id, role='') %}
+{% macro person_card(id, role='', detail='') %}
 {% set person = tree.persons[id] %}
 <a class="card" href="{{ root }}{{ page_url('persons', id) }}">
   {% if role %}
   <span class="role">{{ role }}</span>
   {% endif %}
   <span class="name">{{ person.display_name }}</span>
-  <span class="years">{{ person|years }}</span>
+  <span class="years">{{ detail or person|years }}</span>
 </a>
 {% endmacro %}
 
 {% macro warning(issue, person_id) %}
 <div class="warning">
-  <span class="icon" aria-hidden="true">⚠</span>
+  <span aria-hidden="true">⚠</span>
   <span>
     <a href="{{ root }}validation.html#{{ issue_id(issue) }}">{{ issue.message }}</a>
     {%- if issue.category.name == 'DUPLICATE' %} as {% for id in issue.persons if id != person_id %}{{ person_link(id) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}

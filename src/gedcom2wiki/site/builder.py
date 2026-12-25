@@ -16,13 +16,21 @@ from gedcom2wiki.gedcom.dates import (
     age_between,
     extract_year,
     format_date,
-    sort_key,
+    undated_last,
 )
 from gedcom2wiki.gedcom.model import Fact, FamilyTree, Person
 from gedcom2wiki.gedcom.tags import GedcomTag
-from gedcom2wiki.places import Place, collect_places, place_key, slugs
+from gedcom2wiki.places import (
+    EVENT_SECTIONS,
+    MAP_FILTERS,
+    OTHER_EVENTS,
+    Place,
+    collect_places,
+    place_key,
+    slugs,
+)
 from gedcom2wiki.site import filters, overview, prose
-from gedcom2wiki.site.graph import event_counts, tree_script
+from gedcom2wiki.site.graph import tree_script
 from gedcom2wiki.timeline import life_events
 from gedcom2wiki.validation import Report, validate, warnings_by_person
 
@@ -32,16 +40,6 @@ ASSETS = "assets"  # downloaded photos
 STATIC = "static"  # the site's own styles and scripts
 CITED_EVENTS = (GedcomTag.BIRT, GedcomTag.DEAT)
 TOP = 16  # surnames and places on the home page
-
-# The headings on a place's page, and the events below each
-PLACE_SECTIONS = {
-    "Births": (GedcomTag.BIRT,),
-    "Christenings": (GedcomTag.CHR, GedcomTag.BAPM, GedcomTag.CHRA),
-    "Marriages": (GedcomTag.MARR,),
-    "Deaths": (GedcomTag.DEAT,),
-    "Burials": (GedcomTag.BURI, GedcomTag.CREM),
-}
-OTHER_EVENTS = "Other events"
 
 type Biographer = Callable[[Person], str | None]
 
@@ -107,14 +105,14 @@ class SiteBuilder:
             undefined=StrictUndefined,
             trim_blocks=True,
             lstrip_blocks=True,
+            auto_reload=False,  # checking for changes on every page is slow
         )
         self.env.filters.update(
             years=filters.years,
             date=format_date,
             rich_text=filters.rich_text,
-            marked_surname=filters.marked_surname,
             slug=filters.slug,
-            known=lambda ids: [i for i in ids if i in tree.persons],
+            known=tree.known,
             person_name=lambda i: tree.persons[i].display_name,
             commas=lambda number: f"{number:,}",
         )
@@ -159,15 +157,19 @@ class SiteBuilder:
         path.parent.mkdir(exist_ok=True)
         root = "../" * url.count("/")
         page = self.env.get_template(f"{template}.html.j2").render(
-            root=root, **self.common, **context
+            root=root,
+            # The menu entry to mark: "persons" for persons.html and persons/@I1@.html
+            section=url.split("/")[0].removesuffix(".html"),
+            **self.common,
+            **context,
         )
         path.write_text(page, encoding="utf-8")
 
     def _place_url(self, name: str) -> str:
-        return f"places/{self.places[place_key(name)].slug}.html"
+        return filters.page_url("places", self.places[place_key(name)].slug)
 
     def _surname_url(self, name: str) -> str:
-        return f"surnames/{self.surnames[name.casefold()].slug}.html"
+        return filters.page_url("surnames", self.surnames[name.casefold()].slug)
 
     # Overview pages
 
@@ -212,7 +214,11 @@ class SiteBuilder:
             "families",
             "Families",
             [
-                Row(filters.page_url("families", i), f.name, _married(f.facts))
+                Row(
+                    filters.page_url("families", i),
+                    f.name,
+                    f"m. {f.marriage_year}" if f.marriage_year else "",
+                )
                 for i, f in families
             ],
         )
@@ -220,22 +226,31 @@ class SiteBuilder:
             "surnames",
             "Surnames",
             [
-                Row(f"surnames/{s.slug}.html", s.name, f"{len(s.persons):,}")
+                Row(
+                    filters.page_url("surnames", s.slug),
+                    s.name,
+                    f"{len(s.persons):,}",
+                )
                 for _, s in sorted(self.surnames.items())
             ],
         )
         places = sorted(self.places.values(), key=lambda p: place_key(p.name))
+        counts = zip(*(p.filter_counts() for p in places), strict=True)
         self._write_list(
             "places",
             "Places",
             [
-                Row(f"places/{p.slug}.html", p.name, f"{len(p.events):,}")
+                Row(filters.page_url("places", p.slug), p.name, f"{len(p.events):,}")
                 for p in places
             ],
             template="places",
             not_found=[p for p in places if p.location is None],
-            kinds=[
-                any(counts) for counts in zip(*map(event_counts, places), strict=True)
+            map_filters=[
+                (number, name)
+                for number, (name, used) in enumerate(
+                    zip(MAP_FILTERS, counts, strict=False)  # no counts without places
+                )
+                if any(used)
             ],
         )
         if tree.sources:
@@ -279,12 +294,10 @@ class SiteBuilder:
         photos = [self.photos[u] for u in person.photo_urls if u in self.photos]
         warnings = self.warnings.get(person_id, [])
 
-        def link(url: str, text: str) -> Markup:
-            return Markup('<a href="../{}">{}</a>').format(url, text)
-
         def person_link(other: str) -> Markup:
             name = self.tree.persons[other].display_name
-            return link(filters.page_url("persons", other), name)
+            url = filters.page_url("persons", other)
+            return Markup('<a href="../{}">{}</a>').format(url, name)
 
         def place_link(name: str) -> Markup:
             url = self._place_url(name)
@@ -324,27 +337,21 @@ class SiteBuilder:
     def _write_surname(self, surname: Surname) -> None:
         persons = [(i, self.tree.persons[i]) for i in surname.persons]
         persons.sort(
-            key=lambda item: (
-                extract_year(item[1].birth_date) is None,
-                sort_key(item[1].birth_date),
-                item[1].display_name,
-            )
+            key=lambda item: (undated_last(item[1].birth_date), item[1].display_name)
         )
         self._write(
-            f"surnames/{surname.slug}.html", "surname", surname=surname, persons=persons
+            filters.page_url("surnames", surname.slug),
+            "surname",
+            surname=surname,
+            persons=persons,
         )
 
     def _write_place(self, place: Place) -> None:
-        sections: dict[str, list] = {title: [] for title in PLACE_SECTIONS}
-        sections[OTHER_EVENTS] = []
-        titles = {tag: title for title, tags in PLACE_SECTIONS.items() for tag in tags}
-        for event in sorted(
-            place.events,
-            key=lambda e: (extract_year(e.fact.date) is None, sort_key(e.fact.date)),
-        ):
-            sections[titles.get(event.fact.tag, OTHER_EVENTS)].append(event)
+        sections: dict[str, list] = {t: [] for t in (*EVENT_SECTIONS, OTHER_EVENTS)}
+        for event in sorted(place.events, key=lambda e: undated_last(e.fact.date)):
+            sections[event.section].append(event)
         self._write(
-            f"places/{place.slug}.html",
+            filters.page_url("places", place.slug),
             "place",
             place=place,
             sections={title: events for title, events in sections.items() if events},
@@ -379,12 +386,6 @@ def _surnames(tree: FamilyTree) -> dict[str, Surname]:
     names = {key: found.most_common(1)[0][0] for key, found in spellings.items()}
     pages = slugs(names)
     return {key: Surname(names[key], pages[key], persons[key]) for key in names}
-
-
-def _married(facts: list[Fact]) -> str:
-    years = (extract_year(f.date) for f in facts if f.tag is GedcomTag.MARR)
-    year = next(filter(None, years), None)
-    return f"m. {year}" if year else ""
 
 
 def _adds(fact: Fact, person: Person) -> bool:

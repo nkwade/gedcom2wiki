@@ -1,7 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "macros.html.j2" import person_link, family_link, person_card, place_link, warning, fact_value, fact_details, fact_list with context %}
 {% block title %}{{ person.display_name }}{% endblock %}
-{% block section %}persons{% endblock %}
 {% block main_attributes %} class="article"{% endblock %}
 {% block content %}
 {% set has_family = person.famc or person.fams %}

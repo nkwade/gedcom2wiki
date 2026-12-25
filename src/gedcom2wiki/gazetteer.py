@@ -10,6 +10,7 @@ import math
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -238,9 +239,8 @@ class Finder:
         }
         self.entries: dict[str, list[Entry]] = defaultdict(list)
         self.areas: dict[tuple[str, str], str] = {}
-        with gzip.open(GAZETTEER, "rt", encoding="utf-8") as file:
-            for line in file:
-                self._read(line.rstrip("\n").split("\t"), wanted)
+        for main, columns in _rows():
+            self._read(main, columns, wanted)
         self.area_names = {
             spelling
             for spelling, entries in self.entries.items()
@@ -251,10 +251,9 @@ class Finder:
             country for name in names for country in self._countries(name)
         )
 
-    def _read(self, columns: list[str], wanted: set[str]) -> None:
+    def _read(self, main: str, columns: list[str], wanted: set[str]) -> None:
         kind, name, others, lat, lon, country, region, district, population = columns
         codes = country, region, district
-        main = simplify(name)
         spellings = {main, *others.split("|")} - {""}
         if kind in (COUNTRY, REGION):
             self.areas[codes[0], codes[1]] = name
@@ -271,12 +270,12 @@ class Finder:
             )
 
     def _countries(self, name: str) -> set[str]:
-        for part in reversed(self._split(name)):
-            entries = self.entries[ALIASES.get(part, part)]
-            for kind in (COUNTRY, REGION):
-                if countries := {e.country for e in entries if e.kind == kind}:
-                    return countries
-            break
+        if not (parts := self._split(name)):
+            return set()
+        entries = self.entries[ALIASES.get(parts[-1], parts[-1])]
+        for kind in (COUNTRY, REGION):
+            if countries := {e.country for e in entries if e.kind == kind}:
+                return countries
         return set()
 
     def _split(self, name: str) -> list[str]:
@@ -352,7 +351,9 @@ class Finder:
             entries = [e for e in self.entries[spelling] if e.kind in kinds]
             if kinds == OLD_REGION:
                 towns = (e for e in self.entries[spelling] if e.kind == TOWN)
-                entries = [_as_old_region(e) for e in towns if not e.other_spelling]
+                entries = [
+                    replace(e, kind=OLD_REGION) for e in towns if not e.other_spelling
+                ]
             found = entries
             if area:
                 found = [e for e in entries if any(e.is_in(a) for a in area.entries)]
@@ -446,8 +447,12 @@ class Finder:
         )
 
 
-def _as_old_region(entry: Entry) -> Entry:
-    return replace(entry, kind=OLD_REGION)
+def _rows() -> Iterator[tuple[str, list[str]]]:
+    """Read the simplified name and the columns of each line of the gazetteer."""
+    with gzip.open(GAZETTEER, "rt", encoding="utf-8") as file:
+        for line in file:
+            columns = line.rstrip("\n").split("\t")
+            yield simplify(columns[1]), columns
 
 
 def _phrases(text: str) -> set[str]:

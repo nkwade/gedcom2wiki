@@ -102,8 +102,7 @@
     if (data.union) {
       if (!data.spouse) return "";
       const node = box(data.spouse, SPOUSE, x, y, "tree-card spouse");
-      const years = node.querySelector(".years");
-      years.textContent = data.married ? `married ${data.married}` : years.textContent;
+      if (data.married) node.querySelector(".years").textContent = `married ${data.married}`;
       return node;
     }
     const node = box(data.id, CARD, x, y, "tree-card");

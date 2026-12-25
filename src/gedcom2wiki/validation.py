@@ -47,9 +47,6 @@ class Issue:
     families: tuple[str, ...] = ()
     event: str = ""  # "birth" or "death" if it is about one of those
 
-    def is_about(self, *events: str) -> bool:
-        return self.event in events
-
 
 type Report = dict[Category, list[Issue]]
 

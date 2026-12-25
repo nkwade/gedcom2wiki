@@ -64,11 +64,7 @@ def _founders(tree: FamilyTree) -> list[str]:
         i
         for i, person in tree.persons.items()
         if person.fams
-        and not any(
-            parent in tree.persons
-            for family in person.famc
-            for parent in tree.families[family].parents
-        )
+        and not any(tree.known(tree.families[f].parents) for f in person.famc)
     ]
 
 
@@ -102,7 +98,7 @@ def days_script(tree: FamilyTree) -> str:
         add(person.birth_date, "Birth of", [person_id])
         add(person.death_date, "Death of", [person_id])
     for family in tree.families.values():
-        spouses = [i for i in family.parents if i in tree.persons]
+        spouses = tree.known(family.parents)
         for fact in family.facts:
             if fact.tag is GedcomTag.MARR:
                 add(fact.date, "Marriage of", spouses)

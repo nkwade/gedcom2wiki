@@ -5,9 +5,9 @@ It repeats names instead of using pronouns, as the file may not say which are ri
 
 from collections.abc import Callable
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
-from gedcom2wiki.gedcom.dates import age_between, date_phrase, sort_key
+from gedcom2wiki.gedcom.dates import age_between, date_phrase, undated_last
 from gedcom2wiki.gedcom.model import Fact, Family, FamilyTree, Person
 from gedcom2wiki.gedcom.tags import GedcomTag
 from gedcom2wiki.timeline import child_word
@@ -31,11 +31,11 @@ def lead(
         return Markup().join(parts)
 
     def known(ids: list[str]) -> list[Markup]:
-        return [
-            person_link(i) for i in ids if i in tree.persons and i != person.xref_id
-        ]
+        return [person_link(i) for i in tree.known(ids, besides=person.xref_id)]
 
-    name = short_name(person)
+    def start() -> Markup:
+        return escape(short_name(person)) if sentences else subject
+
     sentences: list[Markup] = []
 
     # "Victoria Hanover, Queen of England, was born on ..., the daughter of A and B."
@@ -55,11 +55,10 @@ def lead(
 
     couples = sorted((tree.families[i] for i in person.fams), key=_marriage_order)
     married = [f for f in couples if f.first(GedcomTag.MARR) and known(f.parents)]
-    start = Markup("{}").format(name) if sentences else subject
     if len(married) == 1:
         [family] = married
         text = Markup("{} married {}{}").format(
-            start,
+            start(),
             join(known(family.parents)),
             when_and_where(family.first(GedcomTag.MARR)),
         )
@@ -75,7 +74,7 @@ def lead(
         ]
         sentences.append(
             Markup("{} married {} times: {}").format(
-                start, number(len(married)), join(partners)
+                start(), number(len(married)), join(partners)
             )
         )
     for family in couples:
@@ -83,15 +82,13 @@ def lead(
             continue
         partners, count = known(family.parents), _children(family, tree)
         if partners and count:
-            start = Markup("{}").format(name) if sentences else subject
             sentences.append(
-                Markup("{} and {} had {}").format(start, join(partners), count)
+                Markup("{} and {} had {}").format(start(), join(partners), count)
             )
 
     death, burial = person.first(GedcomTag.DEAT), person.first(GedcomTag.BURI)
     if person.is_deceased and (when_and_where(death) or when_and_where(burial)):
-        start = Markup("{}").format(name) if sentences else subject
-        text = Markup("{} died{}").format(start, when_and_where(death))
+        text = Markup("{} died{}").format(start(), when_and_where(death))
         if age := age_between(person.birth_date, person.death_date):
             text += Markup(", at the age of {}").format(age)
         if where := when_and_where(burial):
@@ -102,12 +99,10 @@ def lead(
 
 def short_name(person: Person) -> str:
     """Return the first name, or the full one if that does not look like a name."""
-    first = (person.name or "This person").split()[0]
-    return (
-        first
-        if first.isalpha() and len(first) > 1 and person.name
-        else (person.name or "This person")
-    )
+    if not person.name:
+        return "This person"
+    first = person.name.split()[0]
+    return first if first.isalpha() and len(first) > 1 else person.name
 
 
 def join(items: list[Markup]) -> Markup:
@@ -123,12 +118,11 @@ def number(count: int) -> str:
 
 def _marriage_order(family: Family) -> tuple[bool, tuple[int, int, int]]:
     marriage = family.first(GedcomTag.MARR)
-    date = marriage.date if marriage else None
-    return date is None, sort_key(date)
+    return undated_last(marriage.date if marriage else None)
 
 
 def _children(family: Family, tree: FamilyTree) -> str:
-    count = sum(child in tree.persons for child in family.children)
+    count = len(tree.known(family.children))
     if not count:
         return ""
     return "one child" if count == 1 else f"{number(count)} children"

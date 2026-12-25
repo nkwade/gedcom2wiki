@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from enum import Enum
 
+from gedcom2wiki.gedcom.dates import extract_year
 from gedcom2wiki.gedcom.tags import GedcomTag
 
 UNKNOWN = "Unknown"
@@ -194,6 +195,11 @@ class Family:
     def parents(self) -> list[str]:
         return [p for p in (self.husb, self.wife) if p]
 
+    @property
+    def marriage_year(self) -> int | None:
+        years = (extract_year(f.date) for f in self.facts if f.tag is GedcomTag.MARR)
+        return next((year for year in years if year is not None), None)
+
     @classmethod
     def from_record(cls, record: Fact) -> Family:
         family = cls(record.value)
@@ -275,6 +281,10 @@ class FamilyTree:
                     tree.other_records.append(record)
         tree._link_families()
         return tree
+
+    def known(self, ids: Iterable[str], besides: str | None = None) -> list[str]:
+        """Return the IDs of people who are in the file, leaving out one of them."""
+        return [i for i in ids if i in self.persons and i != besides]
 
     def _link_families(self) -> None:
         """Name each family after its parents and link its members back to it."""

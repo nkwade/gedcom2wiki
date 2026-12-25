@@ -31,7 +31,7 @@
     .attr("class", "land").attr("d", d3.geoPath(projection));
   const pins = svg.append("g");
 
-  let shown = new Set([0, 1, 2, 3, 4]); // kinds of event
+  let hidden = new Set(); // the filters that are off
   let transform = d3.zoomIdentity;
 
   const radius = (pin) => (pin.places.length > 1 ? 9 + Math.min(6, 2 * Math.log10(pin.places.length) + 1) : 7);
@@ -49,7 +49,7 @@
     const cells = new Map();
     const result = [];
     const visible = places
-      .map((place) => ({ ...place, events: d3.sum(place.counts, (n, kind) => (shown.has(kind) ? n : 0)) }))
+      .map((place) => ({ ...place, events: d3.sum(place.counts, (n, kind) => (hidden.has(kind) ? 0 : n)) }))
       .filter((place) => place.events)
       .sort((a, b) => b.events - a.events);
     for (const place of visible) {
@@ -168,7 +168,7 @@
     else if (action) svg.transition().duration(200).call(zoom.scaleBy, action === "in" ? 2 : 0.5);
   });
   document.querySelector(".map-tools")?.addEventListener("change", () => {
-    shown = new Set([...document.querySelectorAll(".map-tools input:checked")].map((box) => Number(box.value)));
+    hidden = new Set([...document.querySelectorAll(".map-tools input:not(:checked)")].map((box) => Number(box.value)));
     popup.hidden = true;
     draw();
   });

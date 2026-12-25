@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "macros.html.j2" import person_link with context %}
+{% from "macros.html.j2" import person_card with context %}
 {% block title %}Home{% endblock %}
 {% block head %}
 <script src="static/days.js" defer></script>
@@ -19,11 +19,7 @@
   <h2>People to start with</h2>
   <div class="cards">
     {% for item in highlights %}
-    <a class="card" href="{{ page_url('persons', item.person) }}">
-      <span class="role">{{ item.label }}</span>
-      <span class="name">{{ tree.persons[item.person].display_name }}</span>
-      <span class="years">{{ item.detail or tree.persons[item.person]|years }}</span>
-    </a>
+    {{ person_card(item.person, item.label, item.detail) }}
     {% endfor %}
   </div>
 </section>
@@ -40,7 +36,7 @@
     <h2>Surnames</h2>
     <ul class="chips">
       {% for surname in surnames %}
-      <li><a href="surnames/{{ surname.slug }}.html">{{ surname.name }} <span class="count">{{ surname.persons|length|commas }}</span></a></li>
+      <li><a href="{{ page_url('surnames', surname.slug) }}">{{ surname.name }} <span class="count">{{ surname.persons|length|commas }}</span></a></li>
       {% endfor %}
     </ul>
     {% if surname_count > surnames|length %}<p><a href="surnames.html">All {{ surname_count|commas }} surnames</a></p>{% endif %}
@@ -51,7 +47,7 @@
     <h2>Places</h2>
     <ul class="chips">
       {% for place in places %}
-      <li><a href="places/{{ place.slug }}.html">{{ place.name }} <span class="count">{{ place.events|length|commas }}</span></a></li>
+      <li><a href="{{ page_url('places', place.slug) }}">{{ place.name }} <span class="count">{{ place.events|length|commas }}</span></a></li>
       {% endfor %}
     </ul>
     {% if place_count > places|length %}<p><a href="places.html">All {{ place_count|commas }} places</a></p>{% endif %}

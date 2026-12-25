@@ -81,7 +81,7 @@ def test_alive_but_relatives_lived_long_ago():
 def test_warnings_leave_out_gaps():
     tree = parse_text(person("I1", "1700") + person("I2", name="Ann"))
     [warning] = warnings_by_person(validate(tree))["@I1@"]
-    assert warning.is_about("death")
+    assert warning.event == "death"
     assert "@I2@" not in warnings_by_person(validate(tree))
 
 

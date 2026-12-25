@@ -15,9 +15,7 @@
   const nameOf = (id) => tree.persons[id][NAME];
   const personLink = (id) => element("a", { href: pageUrl("persons", id) }, nameOf(id));
 
-  function possessive(name) {
-    return `${name}’s`;
-  }
+  const possessive = (id) => `${nameOf(id)}’s`;
 
   function listOf(ids) {
     return ids.flatMap((id, i) => [i ? " and " : "", personLink(id)]);
@@ -49,7 +47,7 @@
 
     const [closest, ...others] = result.blood;
     const parts = [];
-    const is = [personLink(b), " is ", possessive(nameOf(a)), " "];
+    const is = [personLink(b), " is ", possessive(a), " "];
     if (result.spouse) {
       parts.push(sentence(...is, element("b", {}, result.spouse),
         ...(closest ? [" and also ", element("b", {}, closest.label)] : []), "."));
@@ -59,7 +57,7 @@
       const { label, of } = result.marriage;
       parts.push(of
         ? sentence(personLink(b), " is the ", element("b", {}, label), " of ",
-          possessive(nameOf(a)), ` ${of.as}, `, personLink(of.id), ".")
+          possessive(a), ` ${of.as}, `, personLink(of.id), ".")
         : sentence(...is, element("b", {}, label), "."));
     } else if (result.path) {
       parts.push(sentence("They share no ancestors in this tree, but are connected through marriages in ",

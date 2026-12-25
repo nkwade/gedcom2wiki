@@ -1,7 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "macros.html.j2" import person_link, family_link with context %}
 {% block title %}{{ place.name }}{% endblock %}
-{% block section %}places{% endblock %}
 {% block head %}
 {% if place.location %}{% include "map-scripts.html.j2" %}{% endif %}
 {% endblock %}

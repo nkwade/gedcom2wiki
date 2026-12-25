@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -42,14 +43,16 @@ SCRIPTED = ("tree.html", "related.html")
 
 def broken_links(site: Path) -> list[tuple[str, str]]:
     broken = []
-    pages = {path.resolve(): Page(path) for path in site.rglob("*.html")}
+    pages = {path: Page(path) for path in site.rglob("*.html")}
+    files = {path for path in site.rglob("*") if path.is_file()}
     for path, page in pages.items():
         for link in page.links:
             url = urlsplit(link)
             if url.scheme:
                 continue
-            target = (path.parent / unquote(url.path)).resolve() if url.path else path
-            found = target.is_file()
+            linked = os.path.normpath(path.parent / unquote(url.path))
+            target = Path(linked) if url.path else path
+            found = target in files
             if found and url.fragment and target.name not in SCRIPTED:
                 found = unquote(url.fragment) in pages[target].ids
             if not found:

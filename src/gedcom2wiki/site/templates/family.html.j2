@@ -1,7 +1,6 @@
 {% extends "base.html.j2" %}
-{% from "macros.html.j2" import family_link, fact_list, when_where, warning with context %}
+{% from "macros.html.j2" import family_link, fact_list, when_where with context %}
 {% block title %}Family of {{ family.name }}{% endblock %}
-{% block section %}families{% endblock %}
 
 {% macro card(id, role) %}
 {% if id in tree.persons %}

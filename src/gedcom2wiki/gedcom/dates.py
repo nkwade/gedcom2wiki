@@ -115,6 +115,11 @@ def sort_key(date: str | None) -> tuple[int, int, int]:
     return extract_year(date) or 0, month, day
 
 
+def undated_last(date: str | None) -> tuple[bool, tuple[int, int, int]]:
+    """Order dates as sort_key does, but put those without a year at the end."""
+    return extract_year(date) is None, sort_key(date)
+
+
 def age_between(start: str | None, end: str | None) -> str | None:
     """Return the age at a date: "20", or "about 20" if either date is not exact."""
     first_year, last_year = extract_year(start), extract_year(end)

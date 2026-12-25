@@ -1,7 +1,6 @@
 {% extends "base.html.j2" %}
 {% from "macros.html.j2" import fact_list with context %}
 {% block title %}{{ source.display_name }}{% endblock %}
-{% block section %}sources{% endblock %}
 {% block content %}
 <h1>{{ source.display_name }}</h1>
 <dl class="facts">

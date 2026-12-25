@@ -200,7 +200,7 @@ const kinship = (() => {
     return { blood, marriage, path: marriage ? marriage.path : shortestPath(tree, a, b) };
   }
 
-  return { relate, step, spousesOf };
+  return { relate, step };
 })();
 
 if (typeof module !== "undefined") module.exports = kinship;

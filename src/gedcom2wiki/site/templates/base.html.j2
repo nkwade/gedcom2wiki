@@ -23,7 +23,7 @@
         ('related', 'Relationships', true),
         ('validation', 'Report', include_report),
       ] if shown %}
-      <a href="{{ root }}{{ file }}.html"{% if self.section()|trim == file %} aria-current="page"{% endif %}>{{ name }}</a>
+      <a href="{{ root }}{{ file }}.html"{% if section == file %} aria-current="page"{% endif %}>{{ name }}</a>
       {% endfor %}
     </nav>
     {% block header_search %}
@@ -35,5 +35,3 @@
   </main>
 </body>
 </html>
-{# The menu entry that is marked as the current page #}
-{% if false %}{% block section %}{% endblock %}{% endif %}
