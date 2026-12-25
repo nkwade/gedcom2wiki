@@ -14,16 +14,19 @@
     <a href="#{{ 'other' if letter == '#' else letter }}">{{ letter }}</a>
     {% endfor %}
   </nav>
+  <button type="button" id="toggle-all" hidden>Collapse all</button>
 </div>
 <div id="list">
   {% for letter, rows in letters.items() %}
   <section id="{{ 'other' if letter == '#' else letter }}">
-    <h2>{{ letter }}</h2>
-    <ul class="columns">
-      {% for row in rows %}
-      <li><a href="{{ row.url }}">{{ row.name }}</a>{% if row.detail %} <span class="years">{{ row.detail }}</span>{% endif %}</li>
-      {% endfor %}
-    </ul>
+    <details class="letter" open>
+      <summary><h2>{{ letter }}</h2> <span class="count">{{ rows|length|commas }}</span></summary>
+      <ul class="columns">
+        {% for row in rows %}
+        <li><a href="{{ row.url }}">{{ row.name }}</a>{% if row.detail %} <span class="years">{{ row.detail }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
   </section>
   {% endfor %}
 </div>

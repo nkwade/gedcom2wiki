@@ -138,6 +138,17 @@ def test_surnames_ignore_case(tmp_path):
     assert "Ann Lee" in page and "Bob LEE" in page
 
 
+def test_letters_can_be_collapsed(tmp_path):
+    build_site(parse_text(WARNED), tmp_path)
+    for name in ("persons", "families", "surnames", "places"):
+        page = Page(tmp_path / f"{name}.html")
+        groups = [a for tag, a in page.tags if tag == "details" and "letter" in str(a)]
+        letters = [a for tag, a in page.tags if tag == "section"]
+        assert len(groups) == len(letters) > 0
+        assert all("open" in group for group in groups)  # also without JavaScript
+        assert "toggle-all" in page.ids
+
+
 def test_place_page_lists_events(tmp_path):
     build_site(parse_text(WARNED), tmp_path)
     page = read(tmp_path, "places", "paris-france.html")
