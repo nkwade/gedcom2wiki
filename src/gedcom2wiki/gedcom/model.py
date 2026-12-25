@@ -9,6 +9,8 @@ from enum import Enum
 from gedcom2wiki.gedcom.tags import GedcomTag
 
 UNKNOWN = "Unknown"
+# Links and bookkeeping that mean nothing to a reader
+HIDDEN_TAGS = (GedcomTag.OBJE, GedcomTag.RIN, GedcomTag.FAMC, GedcomTag.FAMS)
 PHOTO_FORMS = ("jpg", "jpeg", "png", "gif")
 
 
@@ -50,6 +52,10 @@ class Fact:
     def place(self) -> str | None:
         return self.value_of(GedcomTag.PLAC)
 
+    @property
+    def is_visible(self) -> bool:
+        return self.tag not in HIDDEN_TAGS and not self.tag.name.startswith("_")
+
 
 def _photo_urls(media: Fact) -> list[str]:
     """Return the image files of an OBJE fact.
@@ -69,6 +75,7 @@ def _photo_urls(media: Fact) -> list[str]:
 class Person:
     xref_id: str
     name: str | None = None
+    surname: str | None = None
     sex: Sex | None = None
     birth_date: str | None = None
     death_date: str | None = None
@@ -84,9 +91,9 @@ class Person:
 
     @property
     def sort_key(self) -> tuple[str, str]:
-        """Order by last name, then the other names."""
-        *others, last = self.display_name.casefold().split()
-        return last, " ".join(others)
+        """Order by surname, or by the last word of a name without one."""
+        name = self.display_name.casefold()
+        return (self.surname or name.split()[-1]).casefold(), name
 
     @property
     def death(self) -> str:
@@ -105,15 +112,18 @@ class Person:
             case GedcomTag.SEX:
                 self.sex = Sex.parse(fact.value)
             case GedcomTag.BIRT:
-                self.birth_date = fact.date or self.birth_date
+                self.birth_date = self.birth_date or fact.date
             case GedcomTag.DEAT:
-                self.death_date = fact.date or self.death_date
+                self.death_date = self.death_date or fact.date
                 self.is_deceased |= fact.value == "Y" or fact.date is not None
             case GedcomTag.NAME:
                 # Slashes mark the surname: "Victoria /Hanover/"
+                _, _, rest = fact.value.partition("/")
+                surname = rest.partition("/")[0].strip()
                 name = " ".join(fact.value.replace("/", "").split())
                 fact = replace(fact, value=name)
-                self.name = fact.value or self.name
+                if self.name is None and name:  # the first name is the preferred one
+                    self.name, self.surname = name, surname or None
             case GedcomTag.OBJE:
                 self.photo_urls += _photo_urls(fact)
         self.facts.append(fact)

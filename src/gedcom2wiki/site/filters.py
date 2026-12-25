@@ -1,0 +1,71 @@
+"""Turn model values into the text, HTML and URLs used by the templates."""
+
+import html
+import re
+import unicodedata
+from urllib.parse import quote
+
+import nh3
+from markupsafe import Markup, escape
+
+from gedcom2wiki.gedcom.dates import extract_year
+from gedcom2wiki.gedcom.model import Fact, Person
+from gedcom2wiki.gedcom.tags import GedcomTag
+
+# No images or scripts: opening a page must never contact another server
+NOTE_TAGS = {
+    *("a", "b", "blockquote", "br", "div", "em", "h1", "h2", "h3", "h4", "h5", "h6"),
+    *("hr", "i", "li", "ol", "p", "pre", "span", "strong", "sub", "sup", "table"),
+    *("tbody", "td", "th", "thead", "tr", "u", "ul"),
+}
+HTML_TAG = re.compile(rf"</?(?:{'|'.join(sorted(NOTE_TAGS))}|img)\b[^>]*>", re.I)
+
+
+def file_name(xref_id: str) -> str:
+    """Return a safe file name for a record. search.js has the same rule."""
+    safe = re.sub(r"[^A-Za-z0-9_@.-]", lambda c: f"-{ord(c[0]):x}-", xref_id)
+    return f"{safe}.html"
+
+
+def page_url(folder: str, xref_id: str) -> str:
+    """Return the URL of a record's page, relative to the site's root."""
+    return f"{folder}/{quote(file_name(xref_id), safe='@')}"
+
+
+def years(person: Person) -> str:
+    """Return a short lifespan: a range of years, "b. 1819" or "d. 1901"."""
+    birth, death = extract_year(person.birth_date), extract_year(person.death_date)
+    if birth and death:
+        return f"{birth}–{death}"  # noqa: RUF001 (an en dash is right for a range)
+    if birth:
+        return f"b. {birth}"
+    return f"d. {death}" if death else ""
+
+
+def rich_text(value: str) -> Markup:
+    """Format a note, keeping simple HTML that some programs put in them."""
+    text = html.unescape(value)
+    if HTML_TAG.search(text):
+        clean = nh3.clean(text, tags=NOTE_TAGS)
+        return Markup('<div class="note">{}</div>').format(Markup(clean))
+    return Markup('<div class="note plain">{}</div>').format(escape(text))
+
+
+def fact_label(fact: Fact) -> str:
+    """Name a fact, using the TYPE that generic events carry."""
+    if fact.tag in (GedcomTag.EVEN, GedcomTag.FACT):
+        return fact.value_of(GedcomTag.TYPE) or fact.tag.value
+    return fact.tag.value
+
+
+def initial(name: str) -> str:
+    """Return the letter a name is listed under, ignoring accents.
+
+    People without a name are listed by ID, such as "@I1@", and go under "#".
+    """
+    if name.startswith("@"):
+        return "#"
+    for char in unicodedata.normalize("NFKD", name):
+        if char.isalnum():
+            return char.upper() if char.isalpha() else "#"
+    return "#"

@@ -1,0 +1,23 @@
+{% extends "base.html.j2" %}
+{% from "macros.html.j2" import person_link, family_link with context %}
+{% block title %}Data Validation Report{% endblock %}
+{% block content %}
+<h1>Data Validation Report</h1>
+{% if not report %}
+<p>No issues found in the family tree.</p>
+{% endif %}
+{% for category, issues in report.items() %}
+<details{{ ' open' if issues|length <= 20 }}>
+  <summary>{{ category }} <span class="count">{{ '{:,}'.format(issues|length) }}</span></summary>
+  <ul>
+    {% for issue in issues %}
+    <li>
+      {% for id in issue.persons %}{{ person_link(id) }}{{ ', ' if not loop.last }}{% endfor %}
+      {{ issue.message }}
+      {% for id in issue.families %}{{ '(' if issue.persons }}{{ family_link(id) }}{{ ')' if issue.persons }}{% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endfor %}
+{% endblock %}

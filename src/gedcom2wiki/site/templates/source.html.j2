@@ -1,0 +1,29 @@
+{% extends "base.html.j2" %}
+{% from "macros.html.j2" import fact_list with context %}
+{% block title %}{{ source.display_name }}{% endblock %}
+{% block content %}
+<h1>{{ source.display_name }}</h1>
+<dl class="details">
+  <dt>Origin</dt><dd>{{ source.origin or 'Unknown' }}</dd>
+  <dt>Publisher</dt><dd>{{ source.publisher or 'Unknown' }}</dd>
+  {% if source.link %}
+  <dt>Link</dt>
+  <dd>{% if source.link.startswith(('http://', 'https://')) %}<a href="{{ source.link }}">{{ source.link }}</a>{% else %}{{ source.link }}{% endif %}</dd>
+  {% endif %}
+</dl>
+{% set facts = source.facts|selectattr('is_visible')|list %}
+{% if facts %}
+<h2>Details</h2>
+{{ fact_list(facts) }}
+{% endif %}
+<h2>Cited by</h2>
+{% if cited_by %}
+<ul class="columns">
+  {% for folder, id, name in cited_by %}
+  <li><a href="{{ root }}{{ page_url(folder, id) }}">{{ name }}</a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nothing in this tree cites this source.</p>
+{% endif %}
+{% endblock %}

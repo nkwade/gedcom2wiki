@@ -1,0 +1,25 @@
+{% extends "base.html.j2" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h1>Family Tree</h1>
+<ul class="stats">
+  <li><a href="persons.html"><strong>{{ '{:,}'.format(tree.persons|length) }}</strong> people</a></li>
+  <li><a href="families.html"><strong>{{ '{:,}'.format(tree.families|length) }}</strong> families</a></li>
+  {% if tree.sources %}
+  <li><a href="sources.html"><strong>{{ '{:,}'.format(tree.sources|length) }}</strong> sources</a></li>
+  {% endif %}
+  {% if first_year %}
+  <li><span><strong>{{ first_year }}</strong> earliest birth</span></li>
+  {% endif %}
+</ul>
+<p>Search for someone above, browse the lists, or <a href="tree.html">explore the tree</a>.</p>
+{% set details = (tree.header.sub_facts if tree.header else [])|selectattr('value')|rejectattr('tag.name', 'in', ['OTHER', 'SUBM', 'NOTE'])|list %}
+{% if details %}
+<h2>About this file</h2>
+<dl class="details">
+  {% for fact in details %}
+  <dt>{{ fact|label }}</dt><dd>{{ fact.value }}</dd>
+  {% endfor %}
+</dl>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Family Tree</title>
+  <link rel="stylesheet" href="{{ root }}static/style.css">
+  <script src="{{ root }}static/search.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body data-root="{{ root }}">
+  <header class="site-header">
+    <nav aria-label="Main">
+      <a class="home" href="{{ root }}index.html">Family Tree</a>
+      <a href="{{ root }}persons.html">People</a>
+      <a href="{{ root }}families.html">Families</a>
+      {% if tree.sources %}
+      <a href="{{ root }}sources.html">Sources</a>
+      {% endif %}
+      <a href="{{ root }}tree.html">Tree</a>
+      {% if include_report %}
+      <a href="{{ root }}validation.html">Report</a>
+      {% endif %}
+    </nav>
+    <div class="search">
+      <input type="search" placeholder="Search people and families" aria-label="Search people and families"
+             autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+      <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+    </div>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

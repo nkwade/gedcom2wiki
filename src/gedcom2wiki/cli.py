@@ -1,148 +1,99 @@
+"""The gedcom2wiki command."""
+
 import argparse
-import pickle
+import logging
+import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 from gedcom2wiki.gedcom.model import FamilyTree
-from gedcom2wiki.gedcom.parser import parse
-from gedcom2wiki.graph.tree_builder import generate_hierarchical_tree
-from gedcom2wiki.wiki.build import generate_wiki_pages
+from gedcom2wiki.gedcom.parser import GedcomError, parse
+from gedcom2wiki.photos import download_photos
+from gedcom2wiki.site.builder import ASSETS, Biographer, build_site
+
+DEFAULT_MODEL = "llama3.1:8b"
 
 
-def write_to_cache(ft: FamilyTree, output_folder: Path):
-    cache_file = output_folder / "cache.pkl"
-    with open(cache_file, "wb") as f:
-        pickle.dump(ft, f)
-
-
-def load_from_cache(output_folder: Path) -> FamilyTree | None:
-    cache_file = output_folder / "cache.pkl"
-    if cache_file.exists():
-        with open(cache_file, "rb") as f:
-            return pickle.load(f)
-    return None
-
-
-def main(
-    ged_path: Path = Path("royal92.ged"),
-    output_path: Path = Path("out"),
-    graph: bool = False,
-    verbose: bool = False,
-    use_cache: bool = False,
-    write_cache: bool = True,
-    validate: bool = True,
-    force: bool = False,
-    use_llm: bool = False,
-) -> None:
-
-    start = last = time.time()
-
-    output_path.mkdir(parents=True, exist_ok=True)
-
-    # Parse GEDCOM file
-    ft: FamilyTree | None = None
-    if not use_cache or force:
-        ft = parse(ged_path)
-        print(f"Time to parse Gedcom: {time.time() - last:.2f}")
-        last = time.time()
-    if use_cache and not ft:
-        ft = load_from_cache(output_path)
-        print(f"Time to load from cache: {time.time() - last:.2f}")
-        last = time.time()
-
-    if not ft:
-        print("No Family Tree Detected Or Critical Error Occured")
-        return
-
-    if graph:
-        graph_path = output_path / "graph"
-        generate_hierarchical_tree(ft, graph_path)
-        print(f"Time to generate graph tree: {time.time() - last:.2f}")
-        last = time.time()
-
-    if verbose:
-        verbose_file = output_path / "verbose.txt"
-        with open(verbose_file, "w", encoding="utf-8", errors="ignore") as f:
-            for person_id, person in ft.persons.items():
-                f.write(person.__repr__() + "\n")
-        print(f"Time to write log file: {time.time() - last:.2f}")
-        last = time.time()
-
-    if write_cache:
-        write_to_cache(ft, output_path)
-        print(f"Time to write to cache: {time.time() - last:.2f}")
-        last = time.time()
-
-    # Generate wiki pages for family tree
-    generate_wiki_pages(ft, output_path, validate, use_llm)
-    print(f"Time to generate wiki pages: {time.time() - last:.2f}")
-    last = time.time()
-
-    print(f"Total Time: {time.time() - start:.2f} Seconds")
-
-    # Create platform-independent path to index.html
-    project_root = Path(__file__).parent.parent
-    wiki_path = (project_root / output_path / "index.html").resolve()
-    print(f"Open the wiki at: {wiki_path.as_uri()}")
-
-
-def cli() -> None:
-    parser = argparse.ArgumentParser(description="GEDCOM to CSV")
-    parser.add_argument("--ged_path", type=Path, help="Path to GEDCOM file")
-    parser.add_argument("--output_path", type=Path, help="Path to output CSV file")
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="gedcom2wiki",
+        description="Turn a GEDCOM file into a browsable family tree website.",
+    )
+    parser.add_argument("gedcom", type=Path, help="the GEDCOM (.ged) file to read")
     parser.add_argument(
-        "--graph",
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("out"),
+        help="folder to write the website to (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--no-validate",
+        dest="validate",
+        action="store_false",
+        help="leave out the data validation report",
+    )
+    parser.add_argument(
+        "--no-photos",
+        dest="photos",
+        action="store_false",
+        help="do not download the photos the file links to",
+    )
+    parser.add_argument(
+        "--llm",
         action="store_true",
-        help="Generate a graph of the family tree",
+        help="write a biography for everyone with a local Ollama model (slow)",
     )
     parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="Print verbose output",
+        "--llm-model",
+        metavar="NAME",
+        default=DEFAULT_MODEL,
+        help="the Ollama model to use with --llm (default: %(default)s)",
     )
     parser.add_argument(
-        "--use_cache",
-        action="store_true",
-        help="Use cache if available",
+        "-v", "--verbose", action="store_true", help="print more about each step"
     )
-    parser.add_argument(
-        "--write_cache",
-        action="store_true",
-        help="Write cache after processing",
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
+    logging.basicConfig(format="%(levelname)s: %(message)s")
+    logging.getLogger("gedcom2wiki").setLevel(
+        logging.DEBUG if args.verbose else logging.WARNING
     )
-    parser.add_argument(
-        "--validate",
-        action="store_true",
-        help="Validate the GEDCOM data",
-    )
-    parser.add_argument(
-        "--force", action="store_true", help="Forces parsing of Gedcom file"
-    )
-    parser.add_argument(
-        "--use_llm",
-        action="store_true",
-        help="Generate LLM biographies for persons",
+    start = time.perf_counter()
+
+    try:
+        tree = parse(args.gedcom)
+    except (OSError, GedcomError) as error:
+        sys.exit(f"Could not read {args.gedcom}: {error}")
+
+    biographer = _biographer(tree, args.llm_model) if args.llm else None
+    photos = download_photos(tree, args.output / ASSETS) if args.photos else {}
+    index = build_site(
+        tree,
+        args.output,
+        photos=photos,
+        biographer=biographer,
+        include_report=args.validate,
     )
 
-    args = parser.parse_args()
-    main_kwargs = {}
-    if args.ged_path:
-        main_kwargs["ged_path"] = args.ged_path
-    if args.output_path:
-        main_kwargs["output_path"] = args.output_path
-    if args.graph:
-        main_kwargs["graph"] = args.graph
-    if args.verbose:
-        main_kwargs["verbose"] = args.verbose
-    if args.use_cache:
-        main_kwargs["use_cache"] = args.use_cache
-    if args.write_cache:
-        main_kwargs["write_cache"] = args.write_cache
-    if args.validate:
-        main_kwargs["validate"] = args.validate
-    if args.force:
-        main_kwargs["force"] = args.force
-    if args.use_llm:
-        main_kwargs["use_llm"] = args.use_llm
+    print(
+        f"Built {len(tree.persons):,} people and {len(tree.families):,} families "
+        f"in {time.perf_counter() - start:.1f} seconds"
+    )
+    print(f"Open the wiki at: {index.resolve().as_uri()}")
 
-    main(**main_kwargs)
+
+def _biographer(tree: FamilyTree, model: str) -> Biographer:
+    try:
+        from gedcom2wiki import biography  # needs the optional ollama package
+    except ModuleNotFoundError:
+        sys.exit("--llm needs the llm extra; install it with: uv sync --extra llm")
+    try:
+        biography.prepare(model)
+    except biography.BiographyError as error:
+        sys.exit(f"{error}\nIs Ollama running? See https://ollama.com")
+    return lambda person: biography.generate_bio(person, tree, model)

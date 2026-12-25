@@ -1,0 +1,54 @@
+{# Import "with context": these use the page's root and the tree. #}
+
+{% macro person_link(id) %}
+<a href="{{ root }}{{ page_url('persons', id) }}">{{ tree.persons[id].display_name }}</a>
+{%- if tree.persons[id]|years %} <span class="years">{{ tree.persons[id]|years }}</span>{% endif %}
+{% endmacro %}
+
+{% macro family_link(id, text=none) %}
+<a href="{{ root }}{{ page_url('families', id) }}">{{ text or 'Family of ' ~ tree.families[id].name }}</a>
+{%- endmacro %}
+
+{% macro fact_value(fact) %}
+{% if fact.tag.name == 'SOUR' and fact.value in tree.sources %}
+<a href="{{ root }}{{ page_url('sources', fact.value) }}">{{ tree.sources[fact.value].display_name }}</a>
+{% elif fact.tag.name in ('CHIL', 'HUSB', 'WIFE', 'ASSO') and fact.value in tree.persons %}
+{{ person_link(fact.value) }}
+{% elif fact.tag.name in ('NOTE', 'TEXT') %}
+{{ fact.value|rich_text }}
+{% elif fact.value != 'Y' %}
+{{ fact.value }}
+{% endif %}
+{% endmacro %}
+
+{% macro fact_item(fact) %}
+{% set label = fact|label %}
+<li>
+  <span class="label">{{ label }}</span>
+  {{ fact_value(fact) }}
+  {% if fact.date or fact.place %}
+  <span class="when">{{ [fact.date, fact.place]|select|join(' · ') }}</span>
+  {% endif %}
+  {% set details = [] %}
+  {% for sub in fact.sub_facts if sub.is_visible %}
+    {% if not (sub.tag.name in ('DATE', 'PLAC') and not sub.sub_facts) and not (sub.tag.name == 'TYPE' and sub.value == label) %}
+      {% set _ = details.append(sub) %}
+    {% endif %}
+  {% endfor %}
+  {% if details %}
+  <ul>
+    {% for sub in details %}
+    {{ fact_item(sub) }}
+    {% endfor %}
+  </ul>
+  {% endif %}
+</li>
+{% endmacro %}
+
+{% macro fact_list(facts) %}
+<ul class="facts">
+  {% for fact in facts %}
+  {{ fact_item(fact) }}
+  {% endfor %}
+</ul>
+{% endmacro %}

@@ -1,0 +1,91 @@
+{% extends "base.html.j2" %}
+{% from "macros.html.j2" import person_link, family_link, fact_list with context %}
+{% block title %}{{ person.display_name }}{% endblock %}
+{% block content %}
+<h1>{{ person.display_name }}{% if person|years %} <span class="years">{{ person|years }}</span>{% endif %}</h1>
+
+<aside class="infobox">
+  {% if photos %}
+  <img src="{{ root }}{{ photos[0] }}" alt="{{ person.display_name }}">
+  {% endif %}
+  <dl class="details">
+    <dt>Sex</dt><dd>{{ person.sex.value if person.sex else 'Unknown' }}</dd>
+    <dt>Birth</dt><dd>{{ person.birth_date or 'Unknown' }}{% if birth and birth.place %}<br>{{ birth.place }}{% endif %}</dd>
+    <dt>Death</dt><dd>{{ person.death }}{% if death and death.place %}<br>{{ death.place }}{% endif %}</dd>
+  </dl>
+  <a class="button" href="{{ root }}tree.html#{{ person.xref_id|urlencode }}">View in tree</a>
+</aside>
+
+{% if biography %}
+<section>
+  <h2>Biography</h2>
+  <div class="note plain">{{ biography }}</div>
+  <p class="hint">Written by an AI model from the facts on this page. It may contain mistakes.</p>
+</section>
+{% endif %}
+
+<section>
+  <h2>Family</h2>
+  {% for id in person.famc %}
+  {% set family = tree.families[id] %}
+  <h3>{{ family_link(id, 'Parents and siblings') }}</h3>
+  <dl class="details">
+    {% if family.parents|known %}
+    <dt>Parents</dt>
+    <dd>{% for parent in family.parents|known %}<div>{{ person_link(parent) }}</div>{% endfor %}</dd>
+    {% endif %}
+    {% set siblings = family.children|known|reject('equalto', person.xref_id)|list %}
+    {% if siblings %}
+    <dt>Siblings</dt>
+    <dd>{% for sibling in siblings %}<div>{{ person_link(sibling) }}</div>{% endfor %}</dd>
+    {% endif %}
+  </dl>
+  {% endfor %}
+  {% for id in person.fams %}
+  {% set family = tree.families[id] %}
+  {% set spouses = family.parents|known|reject('equalto', person.xref_id)|list %}
+  <h3>{{ family_link(id, 'Spouse and children' if spouses else 'Children') }}</h3>
+  <dl class="details">
+    {% if spouses %}
+    <dt>Spouse</dt>
+    <dd>{% for spouse in spouses %}<div>{{ person_link(spouse) }}</div>{% endfor %}</dd>
+    {% endif %}
+    {% for fact in family.facts if fact.tag.name in ('MARR', 'DIV') and (fact.date or fact.place) %}
+    <dt>{{ fact|label }}</dt><dd>{{ [fact.date, fact.place]|select|join(' · ') }}</dd>
+    {% endfor %}
+    {% if family.children|known %}
+    <dt>Children</dt>
+    <dd>{% for child in family.children|known %}<div>{{ person_link(child) }}</div>{% endfor %}</dd>
+    {% endif %}
+  </dl>
+  {% endfor %}
+  {% if not person.famc and not person.fams %}
+  <p>No families are linked to this person.</p>
+  {% endif %}
+</section>
+
+{% if periods %}
+<section>
+  <h2>Life</h2>
+  {% for period in periods %}
+  <h3>{{ period.title }}{% if period.years %} <span class="years">{{ period.years[0] }}–{{ period.years[1] }}</span>{% endif %}</h3>
+  {{ fact_list(period.facts) }}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if photos|length > 1 %}
+<section>
+  <h2>Photos</h2>
+  <div class="gallery">
+    {% for photo in photos %}
+    <a href="{{ root }}{{ photo }}"><img src="{{ root }}{{ photo }}" alt="Photo {{ loop.index }} of {{ person.display_name }}" loading="lazy"></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if uncited %}
+<p class="hint">Missing a source: {{ uncited|map('label')|join(', ') }}</p>
+{% endif %}
+{% endblock %}

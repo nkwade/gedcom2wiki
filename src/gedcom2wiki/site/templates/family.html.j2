@@ -1,0 +1,64 @@
+{% extends "base.html.j2" %}
+{% from "macros.html.j2" import person_link, fact_list with context %}
+{% block title %}Family of {{ family.name }}{% endblock %}
+
+{% macro card(id, role) %}
+{% if id in tree.persons %}
+<a class="card" href="{{ root }}{{ page_url('persons', id) }}">
+  <span class="role">{{ role }}</span>
+  {{ tree.persons[id].display_name }}
+  <span class="years">{{ tree.persons[id]|years }}</span>
+</a>
+{% else %}
+<div class="card unknown"><span class="role">{{ role }}</span>Unknown</div>
+{% endif %}
+{% endmacro %}
+
+{% macro row(id, role) %}
+{% set person = tree.persons[id] %}
+<tr>
+  <td>{{ role }}</td>
+  <td><a href="{{ root }}{{ page_url('persons', id) }}">{{ person.display_name }}</a></td>
+  <td>{{ person.birth_date or '' }}</td>
+  <td>{{ person.death }}</td>
+  <td>{{ person.sex.value if person.sex else '' }}</td>
+</tr>
+{% endmacro %}
+
+{% block content %}
+<h1>Family of {{ family.name }}</h1>
+{% set children = family.children|known %}
+<div class="chart{{ ' has-children' if children }}">
+  <div class="chart-row">
+    {{ card(family.husb, 'Father') }}
+    {{ card(family.wife, 'Mother') }}
+  </div>
+  {% if children %}
+  <div class="chart-row children">
+    {% for child in children %}
+    {{ card(child, 'Child') }}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if family.parents|known or children %}
+<h2>Members</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Role</th><th>Name</th><th>Birth</th><th>Death</th><th>Sex</th></tr></thead>
+  <tbody>
+    {% if family.husb in tree.persons %}{{ row(family.husb, 'Father') }}{% endif %}
+    {% if family.wife in tree.persons %}{{ row(family.wife, 'Mother') }}{% endif %}
+    {% for child in children %}{{ row(child, 'Child') }}{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% set facts = family.facts|selectattr('is_visible')|list %}
+{% if facts %}
+<h2>Facts</h2>
+{{ fact_list(facts) }}
+{% endif %}
+{% endblock %}

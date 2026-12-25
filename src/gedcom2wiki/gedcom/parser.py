@@ -1,6 +1,7 @@
 """Read a GEDCOM file into a FamilyTree."""
 
 import codecs
+import html
 import logging
 import re
 from collections import Counter
@@ -85,7 +86,8 @@ def _build_records(lines: Iterable[str]) -> list[Fact]:
         facts.append(fact)
 
     for fact in facts:  # only now, as CONC lines rely on trailing spaces
-        fact.value = "\n".join(" ".join(v.split()) for v in fact.value.split("\n"))
+        text = html.unescape(fact.value)  # some programs export "Smith &amp; Sons"
+        fact.value = "\n".join(" ".join(v.split()) for v in text.split("\n"))
 
     if unknown_tags:
         log.info("Unknown tags, shown as 'Other': %s", dict(unknown_tags.most_common()))

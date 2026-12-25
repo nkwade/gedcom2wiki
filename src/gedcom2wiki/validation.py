@@ -79,7 +79,7 @@ def _broken_links(tree: FamilyTree) -> Iterator[Issue]:
         members += [("child", child) for child in family.children]
         for role, person_id in members:
             if person_id and person_id not in tree.persons:
-                message = f"refers to a {role} who is not in the file ({person_id})"
+                message = f"The {role} {person_id} is not in the file:"
                 yield Issue(Category.BROKEN_LINK, message, families=(family_id,))
 
 

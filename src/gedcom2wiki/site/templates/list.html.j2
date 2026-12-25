@@ -1,0 +1,20 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<nav class="letters" aria-label="Jump to a letter">
+  {% for letter in letters %}
+  <a href="#{{ 'other' if letter == '#' else letter }}">{{ letter }}</a>
+  {% endfor %}
+</nav>
+{% for letter, rows in letters.items() %}
+<section id="{{ 'other' if letter == '#' else letter }}">
+  <h2>{{ letter }}</h2>
+  <ul class="columns">
+    {% for id, name, detail in rows %}
+    <li><a href="{{ page_url(folder, id) }}">{{ name }}</a>{% if detail %} <span class="years">{{ detail }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

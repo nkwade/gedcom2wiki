@@ -1,0 +1,20 @@
+{% extends "base.html.j2" %}
+{% block title %}Tree{% endblock %}
+{% block head %}
+<script src="static/vendor/d3.min.js" defer></script>
+<script src="static/data.js" defer></script>
+<script src="static/tree.js" defer></script>
+{% endblock %}
+{% block content %}
+<div class="tree-heading">
+  <h1 id="tree-title">Tree</h1>
+  <p class="hint">Click a person to center the tree on them. Drag to move and scroll to zoom.</p>
+</div>
+<noscript><p>The tree view needs JavaScript. The rest of the site works without it.</p></noscript>
+<div id="tree" class="tree" aria-label="Family tree">
+  <div class="tree-canvas">
+    <svg class="tree-links" aria-hidden="true"></svg>
+    <div class="tree-cards"></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,3 +1,3 @@
-from gedcom2wiki.cli import cli
+from gedcom2wiki.cli import main
 
-cli()
+main()

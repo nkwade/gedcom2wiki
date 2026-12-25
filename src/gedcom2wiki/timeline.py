@@ -11,9 +11,6 @@ from gedcom2wiki.gedcom.tags import GedcomTag
 ADULT_AGE = 18
 SENIOR_AGE = 65
 
-# Links and bookkeeping that mean nothing to a reader
-HIDDEN_TAGS = (GedcomTag.OBJE, GedcomTag.RIN, GedcomTag.FAMC, GedcomTag.FAMS)
-
 
 @dataclass(slots=True)
 class LifePeriod:
@@ -22,12 +19,8 @@ class LifePeriod:
     facts: list[Fact] = field(default_factory=list)
 
 
-def is_visible(fact: Fact) -> bool:
-    return fact.tag not in HIDDEN_TAGS and not fact.tag.name.startswith("_")
-
-
 def life_periods(person: Person, skip: Collection[GedcomTag] = ()) -> list[LifePeriod]:
-    """Return the non-empty periods of a person's life, earliest first.
+    """Return the non-empty periods of a person's life and their facts in order.
 
     Facts without a usable date, or for people without a birth year, go in "Other Facts".
     """
@@ -44,12 +37,14 @@ def life_periods(person: Person, skip: Collection[GedcomTag] = ()) -> list[LifeP
         ]
 
     for fact in person.facts:
-        if fact.tag in skip or not is_visible(fact):
+        if fact.tag in skip or not fact.is_visible:
             continue
         year = extract_year(fact.date)
         target = other
         if year is not None:
             target = next((p for p in periods if p.years and year <= p.years[1]), other)
         target.facts.append(fact)
+    for period in periods:
+        period.facts.sort(key=lambda fact: extract_year(fact.date) or 0)
 
     return [p for p in (*periods, other) if p.facts]
