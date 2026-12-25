@@ -90,7 +90,8 @@ class Person:
                 self.is_deceased |= fact.value == "Y" or fact.date is not None
             case GedcomTag.NAME:
                 # Slashes mark the surname: "Victoria /Hanover/"
-                fact = replace(fact, value=fact.value.replace("/", ""))
+                name = " ".join(fact.value.replace("/", "").split())
+                fact = replace(fact, value=name)
                 self.name = fact.value or self.name
             case GedcomTag.OBJE:
                 url = fact.value_of(GedcomTag.FILE)

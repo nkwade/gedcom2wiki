@@ -1,0 +1,69 @@
+import logging
+
+import pytest
+
+from gedcom2wiki.gedcom.parser import GedcomError, decode, parse_text
+from gedcom2wiki.gedcom.tags import GedcomTag
+
+
+def note(lines: str) -> str:
+    tree = parse_text(f"0 HEAD\n0 @I1@ INDI\n1 NOTE {lines}\n0 TRLR")
+    return tree.persons["@I1@"].facts[0].value
+
+
+def test_last_record_is_kept():
+    tree = parse_text("0 HEAD\n0 @I1@ INDI\n1 NAME Ann")
+    assert tree.persons["@I1@"].name == "Ann"
+    assert parse_text("0 HEAD\n0 TRLR").trailer is not None
+
+
+def test_cont_and_conc_extend_the_value():
+    assert note("one\n2 CONC _two\n2 CONT three\n2 CONT\n2 CONT four") == (
+        "one_two\nthree\n\nfour"
+    )
+
+
+def test_conc_keeps_the_space_at_a_split():
+    assert note("a long \n2 CONC line") == "a long line"
+
+
+def test_raw_line_breaks_continue_the_value():
+    assert note("one\ntwo\n1901 was a year") == "one\ntwo\n1901 was a year"
+
+
+def test_facts_nest_by_level():
+    tree = parse_text(
+        "0 HEAD\n0 @I1@ INDI\n1 BIRT\n2 DATE 1900\n2 SOUR @S1@\n3 PAGE 4\n1 SEX F"
+    )
+    birth, sex = tree.persons["@I1@"].facts
+    assert [f.tag for f in birth.sub_facts] == [GedcomTag.DATE, GedcomTag.SOUR]
+    assert birth.sub_facts[1].value_of(GedcomTag.PAGE) == "4"
+    assert sex.value == "F"
+
+
+def test_names_have_normal_spacing():
+    tree = parse_text("0 HEAD\n0 @I1@ INDI\n1 NAME Victoria  /Hanover/ ")
+    assert tree.persons["@I1@"].name == "Victoria Hanover"
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16", "cp1252"])
+def test_decode(encoding):
+    assert decode("0 HEAD\n1 NOTE Café".encode(encoding)) == "0 HEAD\n1 NOTE Café"
+
+
+def test_empty_file_is_an_error():
+    with pytest.raises(GedcomError):
+        parse_text("")
+
+
+def test_unknown_tags_are_logged(caplog):
+    with caplog.at_level(logging.INFO):
+        parse_text("0 HEAD\n1 ZZZZ value")
+    assert "'ZZZZ': 1" in caplog.text
+
+
+def test_royal_tree(royal_tree):
+    assert len(royal_tree.persons) == 3010
+    assert len(royal_tree.families) == 1422
+    assert royal_tree.trailer is not None
+    assert royal_tree.persons["@I1@"].name == "Victoria Hanover"

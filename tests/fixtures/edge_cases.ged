@@ -1,0 +1,47 @@
+0 HEAD
+1 SOUR TEST
+1 CHAR UTF-8
+0 @S1@ SOUR
+1 TITL Parish <Register>
+1 PUBL County Archive
+0 @I1@ INDI
+1 NAME Ann <script>alert(1)</script> /O'Hara/
+1 SEX X
+1 BIRT
+2 DATE ABT 1900
+2 PLAC Café, Québec
+2 SOUR @S1@
+1 NOTE First line of a long no
+2 CONC te
+2 CONT Second line
+2 CONT
+2 CONT 1901 was a good year
+1 _CUSTOM something
+1 ZZZZ something else
+0 @I2@ INDI
+1 NAME Bob /O'Hara/
+1 SEX M
+1 BIRT
+2 DATE 1 JAN 1905
+1 DEAT Y
+0 @I3@ INDI
+1 NAME Loop /One/
+1 SEX F
+0 @I4@ INDI
+1 NAME Loop /Two/
+1 NOTE &lt;p&gt;Has &lt;b&gt;markup&lt;/b&gt;&lt;img src=x onerror=alert(1)&gt;&lt;/p&gt;
+0 @I5@ INDI
+0 @F1@ FAM
+1 HUSB @I404@
+1 WIFE @I1@
+1 CHIL @I2@
+1 CHIL @I405@
+1 MARR
+2 DATE 1899
+0 @F2@ FAM
+1 WIFE @I3@
+1 CHIL @I4@
+0 @F3@ FAM
+1 HUSB @I4@
+1 CHIL @I3@
+0 TRLR
