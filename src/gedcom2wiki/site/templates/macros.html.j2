@@ -22,7 +22,7 @@
 {% endmacro %}
 
 {% macro fact_item(fact) %}
-{% set label = fact|label %}
+{% set label = fact.label %}
 <li>
   <span class="label">{{ label }}</span>
   {{ fact_value(fact) }}

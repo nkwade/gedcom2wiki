@@ -9,8 +9,7 @@ import nh3
 from markupsafe import Markup, escape
 
 from gedcom2wiki.gedcom.dates import extract_year
-from gedcom2wiki.gedcom.model import Fact, Person
-from gedcom2wiki.gedcom.tags import GedcomTag
+from gedcom2wiki.gedcom.model import Person
 
 # No images or scripts: opening a page must never contact another server
 NOTE_TAGS = {
@@ -49,13 +48,6 @@ def rich_text(value: str) -> Markup:
         clean = nh3.clean(text, tags=NOTE_TAGS)
         return Markup('<div class="note">{}</div>').format(Markup(clean))
     return Markup('<div class="note plain">{}</div>').format(escape(text))
-
-
-def fact_label(fact: Fact) -> str:
-    """Name a fact, using the TYPE that generic events carry."""
-    if fact.tag in (GedcomTag.EVEN, GedcomTag.FACT):
-        return fact.value_of(GedcomTag.TYPE) or fact.tag.value
-    return fact.tag.value
 
 
 def initial(name: str) -> str:

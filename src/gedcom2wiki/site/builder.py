@@ -67,7 +67,6 @@ class SiteBuilder:
         self.env.filters.update(
             years=filters.years,
             rich_text=filters.rich_text,
-            label=filters.fact_label,
             known=lambda ids: [i for i in ids if i in tree.persons],
         )
 
@@ -186,7 +185,7 @@ def _first(person: Person, tag: GedcomTag) -> Fact | None:
     return next((fact for fact in person.facts if fact.tag is tag), None)
 
 
-def _visible_periods(person: Person) -> list[LifePeriod]:
+def _visible_periods(person: Person) -> list[LifePeriod[Fact]]:
     """Return the periods without facts that only repeat the name and sex shown above."""
 
     def adds_nothing(fact: Fact) -> bool:

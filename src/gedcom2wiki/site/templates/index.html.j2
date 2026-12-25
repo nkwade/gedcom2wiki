@@ -18,7 +18,7 @@
 <h2>About this file</h2>
 <dl class="details">
   {% for fact in details %}
-  <dt>{{ fact|label }}</dt><dd>{{ fact.value }}</dd>
+  <dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd>
   {% endfor %}
 </dl>
 {% endif %}

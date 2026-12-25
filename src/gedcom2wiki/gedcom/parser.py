@@ -21,6 +21,7 @@ LINE = re.compile(r"\s*(\d{1,2})\s+(?:(@[^@\s]+@)\s+)?([A-Z0-9_]+)(?:\s(.*))?$")
 SPLIT_CHARACTER = re.compile(
     rb"([\xc2-\xf4][\x80-\xbf]{0,2})((?:\r\n|\n|\r)\s*\d{1,2}\s+CONC )([\x80-\xbf]+)"
 )
+SHARED_TAGS = ("NOTE", "SNOTE", "OBJE")
 
 
 class GedcomError(ValueError):
@@ -62,6 +63,9 @@ def _build_records(lines: Iterable[str]) -> list[Fact]:
     facts: list[Fact] = []
     stack: list[Fact] = []  # the current line's ancestors, outermost first
     unknown_tags: Counter[str] = Counter()
+    shared: dict[str, Fact] = {}  # notes and photos kept in a record of their own
+    pointers: list[Fact] = []  # the facts that refer to them
+    shared_record = False  # whether the current record is one of those
 
     for line in lines:
         match = LINE.match(line)
@@ -72,6 +76,8 @@ def _build_records(lines: Iterable[str]) -> list[Fact]:
             continue
 
         level, record_id, tag_name, value = match.groups(default="")
+        if int(level) == 0:
+            shared_record = tag_name in SHARED_TAGS and bool(record_id)
         if tag_name in ("CONC", "CONT"):
             # Both extend their parent, which is the last line above them
             if stack:
@@ -82,6 +88,12 @@ def _build_records(lines: Iterable[str]) -> list[Fact]:
         if tag is GedcomTag.OTHER:
             unknown_tags[tag_name] += 1
         fact = Fact(int(level), tag, record_id or value)
+        if shared_record:
+            if fact.level == 0:
+                fact.value = value
+                shared[record_id] = fact
+        elif value.startswith("@") and tag_name in SHARED_TAGS:
+            pointers.append(fact)
         while stack and fact.level <= stack[-1].level:
             stack.pop()
         if stack:
@@ -94,6 +106,12 @@ def _build_records(lines: Iterable[str]) -> list[Fact]:
     for fact in facts:  # only now, as CONC lines rely on trailing spaces
         text = html.unescape(fact.value)  # some programs export "Smith &amp; Sons"
         fact.value = "\n".join(" ".join(v.split()) for v in text.split("\n"))
+
+    # Pointers inside shared records are left alone, so they cannot form a loop
+    for fact in pointers:
+        if record := shared.get(fact.value):
+            fact.value = record.value
+            fact.sub_facts = [*fact.sub_facts, *record.sub_facts]
 
     if unknown_tags:
         log.info("Unknown tags, shown as 'Other': %s", dict(unknown_tags.most_common()))

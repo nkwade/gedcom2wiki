@@ -78,6 +78,36 @@ def test_decode_rejoins_characters_split_by_conc(character, newline):
         assert tree.persons["@I1@"].facts[0].value == f"Café {character}end"
 
 
+def test_shared_notes_and_photos_are_followed():
+    tree = parse_text(
+        """0 HEAD
+0 @I1@ INDI
+1 NOTE @N1@
+2 SOUR @S1@
+1 OBJE @O1@
+1 NOTE @N404@
+0 @N1@ NOTE First line
+1 CONT second line
+1 NOTE @N1@
+0 @O1@ OBJE
+1 FILE http://x/1
+2 FORM jpg
+0 TRLR"""
+    )
+    note, _, missing = tree.persons["@I1@"].facts
+    assert note.value == "First line\nsecond line"
+    assert note.sub_facts[0].tag is GedcomTag.SOUR
+    assert note.sub_facts[1].value == "@N1@"  # a loop is not followed
+    assert missing.value == "@N404@"
+    assert tree.persons["@I1@"].photo_urls == ["http://x/1"]
+
+
+def test_underscores_in_names_are_spaces():
+    tree = parse_text("0 HEAD\n0 @I1@ INDI\n1 NAME Edward_VII  /of_Wettin/")
+    assert tree.persons["@I1@"].name == "Edward VII of Wettin"
+    assert tree.persons["@I1@"].surname == "of Wettin"
+
+
 def test_empty_file_is_an_error():
     with pytest.raises(GedcomError):
         parse_text("")

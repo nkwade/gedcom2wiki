@@ -9,6 +9,7 @@ from enum import Enum
 from gedcom2wiki.gedcom.tags import GedcomTag
 
 UNKNOWN = "Unknown"
+UNKNOWN_NAME = "Unknown name"
 # Links and bookkeeping that mean nothing to a reader
 HIDDEN_TAGS = (GedcomTag.OBJE, GedcomTag.RIN, GedcomTag.FAMC, GedcomTag.FAMS)
 PHOTO_FORMS = ("jpg", "jpeg", "png", "gif")
@@ -55,6 +56,13 @@ class Fact:
         return ", ".join(part.strip() for part in parts if part.strip()) or None
 
     @property
+    def label(self) -> str:
+        """What to call the fact, using the TYPE that generic events carry."""
+        if self.tag in (GedcomTag.EVEN, GedcomTag.FACT):
+            return self.value_of(GedcomTag.TYPE) or self.tag.value
+        return self.tag.value
+
+    @property
     def is_visible(self) -> bool:
         """Whether this means something to a reader; "DIV N" says there was no divorce."""
         if self.tag is GedcomTag.DIV and self.value == "N":
@@ -92,12 +100,22 @@ class Person:
 
     @property
     def display_name(self) -> str:
-        return self.name or self.xref_id
+        if self.name:
+            return self.name
+        return f"{UNKNOWN_NAME} ({self.title})" if self.title else UNKNOWN_NAME
+
+    @property
+    def title(self) -> str | None:
+        """The first title, such as "Queen of England"."""
+        titles = (f.value for f in self.facts if f.tag is GedcomTag.TITL and f.value)
+        return next(titles, None)
 
     @property
     def sort_key(self) -> tuple[str, str]:
         """Order by surname, or by the last word of a name without one."""
-        name = self.display_name.casefold()
+        if not self.name:
+            return "", self.xref_id
+        name = self.name.casefold()
         return (self.surname or name.split()[-1]).casefold(), name
 
     @property
@@ -122,10 +140,12 @@ class Person:
                 self.death_date = self.death_date or fact.date
                 self.is_deceased |= fact.value == "Y" or fact.date is not None
             case GedcomTag.NAME:
-                # Slashes mark the surname: "Victoria /Hanover/"
-                _, _, rest = fact.value.partition("/")
-                surname = rest.partition("/")[0].strip()
-                name = " ".join(fact.value.replace("/", " ").split())
+                # Slashes mark the surname: "Victoria /Hanover/". Some programs use
+                # underscores to keep words together: "Edward_VII /Wettin/"
+                value = fact.value.replace("_", " ")
+                _, _, rest = value.partition("/")
+                surname = " ".join(rest.partition("/")[0].split())
+                name = " ".join(value.replace("/", " ").split())
                 fact = replace(fact, value=name)
                 if self.name is None and name:  # the first name is the preferred one
                     self.name, self.surname = name, surname or None

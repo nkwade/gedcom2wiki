@@ -51,7 +51,7 @@
     <dd>{% for spouse in spouses %}<div>{{ person_link(spouse) }}</div>{% endfor %}</dd>
     {% endif %}
     {% for fact in family.facts if fact.tag.name in ('MARR', 'DIV') and (fact.date or fact.place) %}
-    <dt>{{ fact|label }}</dt><dd>{{ [fact.date, fact.place]|select|join(' · ') }}</dd>
+    <dt>{{ fact.label }}</dt><dd>{{ [fact.date, fact.place]|select|join(' · ') }}</dd>
     {% endfor %}
     {% if family.children|known %}
     <dt>Children</dt>
@@ -68,7 +68,7 @@
 <section>
   <h2>Life</h2>
   {% for period in periods %}
-  <h3>{{ period.title }}{% if period.years %} <span class="years">{{ period.years[0] }}–{{ period.years[1] }}</span>{% endif %}</h3>
+  <h3>{{ period.title }}{% if period.first_year %} <span class="years">{{ period.first_year }}–{{ period.last_year or '' }}</span>{% endif %}</h3>
   {{ fact_list(period.facts) }}
   {% endfor %}
 </section>
@@ -86,6 +86,6 @@
 {% endif %}
 
 {% if uncited %}
-<p class="hint">Missing a source: {{ uncited|map('label')|join(', ') }}</p>
+<p class="hint">Missing a source: {{ uncited|map(attribute='label')|join(', ') }}</p>
 {% endif %}
 {% endblock %}

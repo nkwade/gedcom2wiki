@@ -125,3 +125,9 @@ def test_photo_urls_in_both_gedcom_layouts():
         )
     )
     assert person.photo_urls == ["http://x/1", "http://x/2"]
+
+
+def test_people_without_a_name():
+    assert Person.from_record(fact("INDI", "I1")).display_name == "Unknown name"
+    duke = Person.from_record(fact("INDI", "I1", fact("TITL", "Duke")))
+    assert duke.display_name == "Unknown name (Duke)"

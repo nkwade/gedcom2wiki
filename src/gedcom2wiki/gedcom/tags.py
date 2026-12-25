@@ -118,6 +118,7 @@ class GedcomTag(Enum):
     SEX = "Sex"
     SLGC = "LDS Child Sealing"
     SLGS = "LDS Spouse Sealing"
+    SNOTE = "Note"  # GEDCOM 7's shared notes; an alias of NOTE
     SOUR = "Source"
     SPFX = "Surname Prefix"
     SSN = "SSN"

@@ -1,8 +1,9 @@
 import pytest
 
+from gedcom2wiki.estimates import estimate_birth_years
 from gedcom2wiki.gedcom.dates import extract_year
 from gedcom2wiki.gedcom.parser import parse_text
-from gedcom2wiki.validation import Category, validate
+from gedcom2wiki.validation import Category, validate, warnings_by_person
 
 
 @pytest.mark.parametrize(
@@ -50,6 +51,42 @@ def test_lifespans_and_future_dates():
     assert issues(person("I1", "1700"), Category.LIFESPAN)
     assert not issues(person("I1", "1700", "1760"), Category.LIFESPAN)
     assert issues(person("I1", "9999"), Category.INVALID_DATE)
+
+
+def test_death_before_birth():
+    [issue] = issues(person("I1", "1941", "1906"), Category.INVALID_DATE)
+    assert issue.message == "Died in 1906, before being born in 1941"
+
+
+CHAIN = (
+    person("I1", "1200")
+    + person("I2")
+    + person("I3")
+    + "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 @F2@ FAM\n1 HUSB @I2@\n1 WIFE @I3@\n"
+)
+
+
+def test_birth_years_are_estimated_from_relatives():
+    tree = parse_text(CHAIN + person("I4"))
+    assert estimate_birth_years(tree) == {"@I1@": 1200, "@I2@": 1228, "@I3@": 1228}
+
+
+def test_alive_but_relatives_lived_long_ago():
+    found = {i.persons: i.message for i in issues(CHAIN, Category.LIFESPAN)}
+    assert list(found) == [("@I1@",), ("@I2@",), ("@I3@",)]
+    assert found["@I1@",] == "Born in 1200, but has no death record"
+    assert "birth around 1230" in found["@I2@",]
+
+
+def test_warnings_leave_out_gaps():
+    tree = parse_text(person("I1", "1700") + person("I2", name="Ann"))
+    [warning] = warnings_by_person(validate(tree))["@I1@"]
+    assert warning.is_about("death")
+    assert "@I2@" not in warnings_by_person(validate(tree))
+
+
+def test_a_common_name_is_not_a_duplicate():
+    assert not issues(person("I1") + person("I2"), Category.DUPLICATE)
 
 
 def test_duplicates():
