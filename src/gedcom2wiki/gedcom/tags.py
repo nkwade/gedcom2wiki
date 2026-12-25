@@ -1,16 +1,9 @@
-from enum import Enum, EnumMeta
+"""GEDCOM tags and the labels they are shown with."""
+
+from enum import Enum
 
 
-class CustomEnumMeta(EnumMeta):
-    def __getitem__(cls, name):
-        try:
-            return super().__getitem__(name)
-        except KeyError:
-            # print(f"Missing name: {name}")  # Handle the missing name case
-            return cls.OTHER  # Fallback value
-
-
-class GedcomTag(Enum, metaclass=CustomEnumMeta):
+class GedcomTag(Enum):
     ABBR = "Abbreviation"
     ADDR = "Address"
     ADOP = "Adoption"
@@ -169,24 +162,6 @@ class GedcomTag(Enum, metaclass=CustomEnumMeta):
     _WWW = "Internet Web Site"
 
     @classmethod
-    def _missing_(cls, value):
-        # print(f"Missing value: {value[0:100]}")  # only first 100 char
-        return cls.OTHER
-
-
-class Fact:
-    def __init__(self, level: int, tag: GedcomTag, value: str) -> None:
-        self.tag: GedcomTag = tag
-        self.value: str = value
-        self.level: int = level
-        self.sub_facts: list[Fact] = []  # Details about this Gedcom Tag
-
-    def __str__(self):
-        out = f"{self.tag.value}: {self.value}\n"
-        for fact in self.sub_facts:
-            out += f"\t{fact.tag.value}: {fact.value}\n"
-
-        return out
-
-    def __repr__(self):
-        return f"tag={self.tag}, value={self.value}, sub_facts={self.sub_facts}"
+    def parse(cls, name: str) -> "GedcomTag":
+        """Look up a tag by its GEDCOM name; unknown tags become OTHER."""
+        return cls.__members__.get(name, cls.OTHER)

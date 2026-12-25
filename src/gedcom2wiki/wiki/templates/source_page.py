@@ -1,5 +1,4 @@
-from gedcom2wiki.gedcom.source import Source
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import FamilyTree, Source
 from gedcom2wiki.wiki.templates.base_html import html_page
 
 

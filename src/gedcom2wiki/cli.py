@@ -3,8 +3,8 @@ import pickle
 import time
 from pathlib import Path
 
-from gedcom2wiki.gedcom.parse import parse
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import FamilyTree
+from gedcom2wiki.gedcom.parser import parse
 from gedcom2wiki.graph.tree_builder import generate_hierarchical_tree
 from gedcom2wiki.wiki.build import generate_wiki_pages
 
@@ -24,8 +24,8 @@ def load_from_cache(output_folder: Path) -> FamilyTree | None:
 
 
 def main(
-    ged_path: str = "royal92.ged",
-    output_path: str = "out/",
+    ged_path: Path = Path("royal92.ged"),
+    output_path: Path = Path("out"),
     graph: bool = False,
     verbose: bool = False,
     use_cache: bool = False,
@@ -37,9 +37,6 @@ def main(
 
     start = last = time.time()
 
-    # Convert paths to Path objects
-    ged_path = Path(ged_path)
-    output_path = Path(output_path)
     output_path.mkdir(parents=True, exist_ok=True)
 
     # Parse GEDCOM file
@@ -91,8 +88,8 @@ def main(
 
 def cli() -> None:
     parser = argparse.ArgumentParser(description="GEDCOM to CSV")
-    parser.add_argument("--ged_path", type=str, help="Path to GEDCOM file")
-    parser.add_argument("--output_path", type=str, help="Path to output CSV file")
+    parser.add_argument("--ged_path", type=Path, help="Path to GEDCOM file")
+    parser.add_argument("--output_path", type=Path, help="Path to output CSV file")
     parser.add_argument(
         "--graph",
         action="store_true",

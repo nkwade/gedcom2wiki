@@ -1,5 +1,5 @@
-from gedcom2wiki.gedcom.fact import Fact, GedcomTag
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import Fact, FamilyTree
+from gedcom2wiki.gedcom.tags import GedcomTag
 
 
 def test_tree_parsing():
@@ -11,7 +11,7 @@ def test_tree_parsing():
     trlr_fact = Fact(0, GedcomTag.TRLR, "")
 
     facts = [head_fact, indi_fact, fam_fact, trlr_fact]
-    tree = FamilyTree(facts)
+    tree = FamilyTree.from_records(facts)
 
     assert tree.header == head_fact
     assert tree.trailer == trlr_fact
@@ -32,7 +32,7 @@ def test_family_linking():
     f1_fact.sub_facts.extend([husb_fact, wife_fact, child_fact])
 
     facts = [i1_fact, i2_fact, i3_fact, f1_fact]
-    tree = FamilyTree(facts)
+    tree = FamilyTree.from_records(facts)
 
     assert "I1" in tree.persons
     assert "I2" in tree.persons

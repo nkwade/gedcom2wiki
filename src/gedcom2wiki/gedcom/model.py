@@ -1,0 +1,201 @@
+"""The family tree data model, built from parsed GEDCOM records."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
+from enum import Enum
+
+from gedcom2wiki.gedcom.tags import GedcomTag
+
+UNKNOWN = "Unknown"
+
+
+class Sex(Enum):
+    M = "Male"
+    F = "Female"
+    U = "Unknown"
+
+
+@dataclass(slots=True, eq=False)
+class Fact:
+    """One GEDCOM line, with the more deeply nested lines below it."""
+
+    level: int
+    tag: GedcomTag
+    value: str = ""
+    sub_facts: list[Fact] = field(default_factory=list)
+
+    def find(self, tag: GedcomTag) -> Fact | None:
+        """Return the first direct sub-fact with this tag."""
+        return next((sub for sub in self.sub_facts if sub.tag is tag), None)
+
+    def value_of(self, tag: GedcomTag) -> str | None:
+        """Return the value of the first direct sub-fact with this tag, if not empty."""
+        sub = self.find(tag)
+        return sub.value or None if sub else None
+
+    @property
+    def date(self) -> str | None:
+        return self.value_of(GedcomTag.DATE)
+
+    @property
+    def place(self) -> str | None:
+        return self.value_of(GedcomTag.PLAC)
+
+
+@dataclass(slots=True, eq=False)
+class Person:
+    xref_id: str
+    name: str | None = None
+    sex: Sex | None = None
+    birth_date: str | None = None
+    death_date: str | None = None
+    is_deceased: bool = False
+    photo_urls: list[str] = field(default_factory=list)
+    facts: list[Fact] = field(default_factory=list)
+    famc: list[str] = field(default_factory=list)  # families they are a child in
+    fams: list[str] = field(default_factory=list)  # families they are a spouse in
+
+    @property
+    def display_name(self) -> str:
+        return self.name or self.xref_id
+
+    @property
+    def death(self) -> str:
+        """The death date, or whether the person is recorded as dead at all."""
+        return self.death_date or ("Dead" if self.is_deceased else "Alive")
+
+    @classmethod
+    def from_record(cls, record: Fact) -> Person:
+        person = cls(record.value)
+        for fact in record.sub_facts:
+            person._add_fact(fact)
+        return person
+
+    def _add_fact(self, fact: Fact) -> None:
+        match fact.tag:
+            case GedcomTag.SEX:
+                self.sex = Sex[fact.value]
+            case GedcomTag.BIRT:
+                self.birth_date = fact.date or self.birth_date
+            case GedcomTag.DEAT:
+                self.death_date = fact.date or self.death_date
+                self.is_deceased |= fact.value == "Y" or fact.date is not None
+            case GedcomTag.NAME:
+                # Slashes mark the surname: "Victoria /Hanover/"
+                fact = replace(fact, value=fact.value.replace("/", ""))
+                self.name = fact.value or self.name
+            case GedcomTag.OBJE:
+                url = fact.value_of(GedcomTag.FILE)
+                if url and fact.value_of(GedcomTag.FORM) in ("jpg", "png"):
+                    self.photo_urls.append(url)
+        self.facts.append(fact)
+
+
+@dataclass(slots=True, eq=False)
+class Family:
+    xref_id: str
+    husb: str | None = None
+    wife: str | None = None
+    children: list[str] = field(default_factory=list)
+    facts: list[Fact] = field(default_factory=list)
+    name: str = UNKNOWN
+
+    @property
+    def parents(self) -> list[str]:
+        return [p for p in (self.husb, self.wife) if p]
+
+    @classmethod
+    def from_record(cls, record: Fact) -> Family:
+        family = cls(record.value)
+        for fact in record.sub_facts:
+            match fact.tag:
+                case GedcomTag.HUSB:
+                    family.husb = fact.value
+                case GedcomTag.WIFE:
+                    family.wife = fact.value
+                case GedcomTag.CHIL:
+                    family.children.append(fact.value)
+                case _:
+                    family.facts.append(fact)
+                    continue
+            if fact.sub_facts:  # keep links that carry details of their own
+                family.facts.append(fact)
+        return family
+
+
+@dataclass(slots=True, eq=False)
+class Source:
+    xref_id: str
+    title: str | None = None
+    origin: str | None = None
+    publisher: str | None = None
+    link: str | None = None
+    facts: list[Fact] = field(default_factory=list)
+
+    @property
+    def display_name(self) -> str:
+        return self.title or self.xref_id
+
+    @classmethod
+    def from_record(cls, record: Fact) -> Source:
+        source = cls(record.value)
+        for fact in record.sub_facts:
+            match fact.tag:
+                case GedcomTag.TITL:
+                    source.title = fact.value
+                case GedcomTag._TYPE:
+                    source.origin = fact.value
+                case GedcomTag.PUBL:
+                    source.publisher = fact.value
+                case GedcomTag.FILE:
+                    source.link = fact.value
+                case _:
+                    source.facts.append(fact)
+                    continue
+            if fact.sub_facts:
+                source.facts.append(fact)
+        return source
+
+
+@dataclass(slots=True, eq=False)
+class FamilyTree:
+    persons: dict[str, Person] = field(default_factory=dict)
+    families: dict[str, Family] = field(default_factory=dict)
+    sources: dict[str, Source] = field(default_factory=dict)
+    header: Fact | None = None
+    trailer: Fact | None = None
+    other_records: list[Fact] = field(default_factory=list)
+
+    @classmethod
+    def from_records(cls, records: Iterable[Fact]) -> FamilyTree:
+        tree = cls()
+        for record in records:
+            match record.tag:
+                case GedcomTag.HEAD:
+                    tree.header = record
+                case GedcomTag.TRLR:
+                    tree.trailer = record
+                case GedcomTag.INDI:
+                    tree.persons[record.value] = Person.from_record(record)
+                case GedcomTag.FAM:
+                    tree.families[record.value] = Family.from_record(record)
+                case GedcomTag.SOUR:
+                    tree.sources[record.value] = Source.from_record(record)
+                case _:
+                    tree.other_records.append(record)
+        tree._link_families()
+        return tree
+
+    def _link_families(self) -> None:
+        """Name each family after its parents and link its members back to it."""
+        for fam_id, family in self.families.items():
+            parents = [self.persons[p] for p in family.parents]
+            for parent in parents:
+                parent.fams.append(fam_id)
+            names = [p.name for p in parents if p.name]
+            family.name = " and ".join(names) or UNKNOWN
+            for child_id in family.children:
+                if child_id in self.persons:
+                    self.persons[child_id].famc.append(fam_id)

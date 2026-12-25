@@ -1,9 +1,7 @@
 from pathlib import Path, PurePosixPath
 
-from gedcom2wiki.gedcom.fact import GedcomTag
-from gedcom2wiki.gedcom.family import Family
-from gedcom2wiki.gedcom.person import Person
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import Family, FamilyTree, Person
+from gedcom2wiki.gedcom.tags import GedcomTag
 from gedcom2wiki.wiki.templates.base_html import html_page
 from gedcom2wiki.wiki.templates.person_page import render_fact_li_bfs
 
@@ -245,7 +243,7 @@ def render_family_page(family_tree: FamilyTree, family: Family) -> str:
     members_section = "<h2>Family Members</h2><table><tr><th>Role</th><th>Name</th><th>Birth</th><th>Death</th><th>Sex</th></tr>"
 
     def person_row(role, p: Person):
-        birth = p.birthday if p.birthday else ""
+        birth = p.birth_date if p.birth_date else ""
         death = p.death if p.death else ""
         sex = p.sex.value if p.sex else ""
         name_display = p.name if p.name else p.xref_id

@@ -8,8 +8,6 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "markupsafe>=3.0",
-    "pillow>=11.0",
-    "requests>=2.32",
 ]
 
 [project.optional-dependencies]
@@ -22,7 +20,7 @@ gedcom2wiki = "gedcom2wiki.cli:cli"
 Repository = "https://github.com/nkwade/gedcom2wiki"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.14", "ty>=1.5", "types-requests>=2.32"]
+dev = ["pytest>=8.3", "ruff>=0.14", "ty>=1.5"]
 
 [build-system]
 requires = ["uv_build>=0.11.1,<0.15"]

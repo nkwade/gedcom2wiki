@@ -1,7 +1,8 @@
 import json
 import os
+from pathlib import Path
 
-from gedcom2wiki.gedcom.tree import FamilyTree, Person
+from gedcom2wiki.gedcom.model import FamilyTree, Person
 
 
 def build_hierarchy(family_tree: FamilyTree) -> dict:
@@ -39,7 +40,9 @@ def build_hierarchy(family_tree: FamilyTree) -> dict:
 
 
 def generate_hierarchical_tree(
-    family_tree: FamilyTree, output_path: str, filename: str = "family_tree_static.html"
+    family_tree: FamilyTree,
+    output_path: Path,
+    filename: str = "family_tree_static.html",
 ):
     os.makedirs(output_path, exist_ok=True)
     html_path = os.path.join(output_path, filename)

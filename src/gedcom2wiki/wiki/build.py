@@ -1,7 +1,8 @@
 import os
+from pathlib import Path
 
-from gedcom2wiki.gedcom.data_validation import generate_validation_html
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import FamilyTree
+from gedcom2wiki.validation import generate_validation_html
 from gedcom2wiki.wiki.templates.family_page import render_family_page
 from gedcom2wiki.wiki.templates.index_page import render_index_page
 from gedcom2wiki.wiki.templates.person_page import render_person_page
@@ -11,7 +12,7 @@ from gedcom2wiki.wiki.templates.source_page import render_source_page
 
 def generate_wiki_pages(
     family_tree: FamilyTree,
-    output_path: str,
+    output_path: Path,
     validate: bool = True,
     use_llm: bool = False,
 ) -> None:

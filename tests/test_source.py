@@ -1,5 +1,5 @@
-from gedcom2wiki.gedcom.fact import Fact, GedcomTag
-from gedcom2wiki.gedcom.source import Source
+from gedcom2wiki.gedcom.model import Fact, Source
+from gedcom2wiki.gedcom.tags import GedcomTag
 
 
 def test_source_creation():
@@ -9,7 +9,7 @@ def test_source_creation():
     sour_file = Fact(1, GedcomTag.FILE, "http://example.com/sample.jpg")
     main_fact.sub_facts.extend([sour_title, sour_publ, sour_file])
 
-    source = Source(main_fact)
+    source = Source.from_record(main_fact)
 
     assert source.xref_id == "S1"
     assert source.title == "Sample Title"

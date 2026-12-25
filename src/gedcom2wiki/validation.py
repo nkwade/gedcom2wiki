@@ -1,7 +1,7 @@
 from collections import defaultdict
 from datetime import datetime
 
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import FamilyTree
 
 
 def validate_family_tree(family_tree: FamilyTree) -> dict:
@@ -76,7 +76,7 @@ def validate_family_tree(family_tree: FamilyTree) -> dict:
     # Duplicate or Conflicting Records
     person_data = defaultdict(list)
     for person_id, person in family_tree.persons.items():
-        key = (person.name, person.birthday, person.death)
+        key = (person.name, person.birth_date, person.death)
         person_data[key].append(person_id)
     for key, ids in person_data.items():
         if len(ids) > 1:
@@ -87,7 +87,7 @@ def validate_family_tree(family_tree: FamilyTree) -> dict:
     # Invalid or Highly Unusual Date Ranges
     for person_id, person in family_tree.persons.items():
         try:
-            birth_year = int(str(person.birthday).split()[-1])
+            birth_year = int(str(person.birth_date).split()[-1])
             if person.death == "Alive":
                 death_year = current_year
             elif person.death == "Dead":
@@ -119,12 +119,12 @@ def validate_family_tree(family_tree: FamilyTree) -> dict:
         if family.husb in family_tree.persons and family.wife in family_tree.persons:
             husband = family_tree.persons[family.husb]
             wife = family_tree.persons[family.wife]
-            husband_birth = extract_year(husband.birthday)
-            wife_birth = extract_year(wife.birthday)
+            husband_birth = extract_year(husband.birth_date)
+            wife_birth = extract_year(wife.birth_date)
             for child_id in family.children:
                 if child_id in family_tree.persons:
                     child = family_tree.persons[child_id]
-                    child_birth = extract_year(child.birthday)
+                    child_birth = extract_year(child.birth_date)
                     if (
                         husband_birth
                         and child_birth
@@ -144,7 +144,7 @@ def validate_family_tree(family_tree: FamilyTree) -> dict:
         missing = []
         if not person.name or len(person.name.strip().split(" ")) < 2:
             missing.append("Name")
-        if not person.birthday:
+        if not person.birth_date:
             missing.append("Birth")
 
         if (

@@ -1,6 +1,6 @@
 import os
 
-from gedcom2wiki.gedcom.tree import FamilyTree
+from gedcom2wiki.gedcom.model import FamilyTree
 from gedcom2wiki.wiki.templates.base_html import html_page
 
 

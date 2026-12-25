@@ -1,25 +1,13 @@
 import html as html_package
 import os
-import re
-from datetime import datetime
+from collections import deque
 
 from markupsafe import Markup
 
-from gedcom2wiki.gedcom.fact import Fact, GedcomTag
-from gedcom2wiki.gedcom.person import Person
-from gedcom2wiki.gedcom.tree import FamilyTree
-from gedcom2wiki.llm.llama import generate_bio
+from gedcom2wiki.gedcom.model import Fact, FamilyTree, Person
+from gedcom2wiki.gedcom.tags import GedcomTag
+from gedcom2wiki.timeline import life_periods
 from gedcom2wiki.wiki.templates.base_html import html_page
-
-
-def extract_year_from_string(date_str: str) -> int | None:
-    match = re.search(r"(\d{4})", date_str)
-    if match:
-        return int(match.group(1))
-    return None
-
-
-from collections import deque
 
 
 def build_fact_adjacency_bfs(
@@ -110,31 +98,12 @@ def render_fact_li_bfs(root_fact: Fact, family_tree: FamilyTree) -> str:
 def render_person_page(
     family_tree: FamilyTree, person: Person, use_llm: bool = False
 ) -> str:
-    out_dir = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "..", "..", "out")
-    )
-    assets_dir = os.path.join(out_dir, "assets")
-    os.makedirs(assets_dir, exist_ok=True)
-
-    image_paths = []
-    for i, image in enumerate(person.images):
-        if image.mode not in ("RGB", "RGBA"):
-            image = image.convert("RGB")
-
-        image_filename = f"{person.xref_id}_{i}.png"
-        image_paths.append(image_filename)
-        # Note: actual image saving should be handled by the build process,
-        # not the template renderer
+    image_paths = [f"{person.xref_id}_{i}.png" for i in range(len(person.photo_urls))]
 
     name = person.name if person.name else person.xref_id
     sex = person.sex.value if person.sex else "Unknown"
-    birth = person.birthday if person.birthday else "Unknown"
+    birth = person.birth_date if person.birth_date else "Unknown"
     death = person.death if person.death else "Present"
-
-    birth_year = extract_year_from_string(str(birth))
-    death_year = extract_year_from_string(str(death))
-    if death == "Alive" or death_year is None:
-        death_year = datetime.now().year
 
     fams = person.fams
     famc = person.famc
@@ -170,75 +139,15 @@ def render_person_page(
     </table>
     """
 
-    early_life_facts = []
-    mid_life_facts = []
-    late_life_facts = []
-    other_facts = []
-
-    if birth_year is not None:
-        early_end = birth_year + 18
-        mid_end = birth_year + 65
-        late_end = death_year
-    else:
-        early_end = None
-        mid_end = None
-        late_end = None
-
-    for fact in person.facts:
-        if (
-            fact.tag.name.startswith("_")
-            or fact.tag == GedcomTag.OBJE
-            or fact.tag == GedcomTag.RIN
-            or fact.tag == GedcomTag.FAMC
-            or fact.tag == GedcomTag.FAMS
-        ):
-            continue
-        date_fact = None
-        for sub in fact.sub_facts:
-            if sub.tag == GedcomTag.DATE:
-                date_fact = sub
-        if date_fact:
-            fact_year = extract_year_from_string(date_fact.value)
-            if fact_year is not None and birth_year is not None:
-                if early_end and fact_year <= early_end:
-                    early_life_facts.append(fact)
-                elif mid_end and fact_year <= mid_end:
-                    mid_life_facts.append(fact)
-                elif late_end and fact_year <= late_end:
-                    late_life_facts.append(fact)
-                else:
-                    other_facts.append(fact)
-            else:
-                other_facts.append(fact)
-        else:
-            other_facts.append(fact)
-
     facts_section = ""
-    if early_life_facts or mid_life_facts or late_life_facts or other_facts:
-        facts_section += "<h2>All Facts</h2>"
-        if birth_year is not None:
-            if early_life_facts:
-                facts_section += f"<h3>Early Life ({birth_year} - {birth_year + 18})</h3><ul class='facts'>"
-                for f in early_life_facts:
-                    facts_section += render_fact_li_bfs(f, family_tree)
-                facts_section += "</ul>"
-
-            if mid_life_facts:
-                facts_section += f"<h3>Mid Life ({birth_year + 19} - {birth_year + 65})</h3><ul class='facts'>"
-                for f in mid_life_facts:
-                    facts_section += render_fact_li_bfs(f, family_tree)
-                facts_section += "</ul>"
-
-            if late_life_facts:
-                facts_section += f"<h3>Late Life ({birth_year + 66} - {death_year})</h3><ul class='facts'>"
-                for f in late_life_facts:
-                    facts_section += render_fact_li_bfs(f, family_tree)
-                facts_section += "</ul>"
-        if other_facts:
-            facts_section += "<h3>Other Facts</h3><ul class='facts'>"
-            for f in other_facts:
-                facts_section += render_fact_li_bfs(f, family_tree)
-            facts_section += "</ul>"
+    for period in life_periods(person):
+        years = f" ({period.years[0]} - {period.years[1]})" if period.years else ""
+        facts_section += f"<h3>{period.title}{years}</h3><ul class='facts'>"
+        for f in period.facts:
+            facts_section += render_fact_li_bfs(f, family_tree)
+        facts_section += "</ul>"
+    if facts_section:
+        facts_section = "<h2>All Facts</h2>" + facts_section
 
     image_html = ""
     if image_paths:
@@ -269,6 +178,8 @@ def render_person_page(
 
     bio_section = ""
     if use_llm:
+        from gedcom2wiki.biography import generate_bio
+
         bio = generate_bio(person, family_tree)
         bio_section = f"<h2>Biography</h2><p>{bio}</p>"
 

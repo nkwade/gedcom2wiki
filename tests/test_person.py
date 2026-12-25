@@ -1,5 +1,5 @@
-from gedcom2wiki.gedcom.fact import Fact, GedcomTag
-from gedcom2wiki.gedcom.person import Person
+from gedcom2wiki.gedcom.model import Fact, Person
+from gedcom2wiki.gedcom.tags import GedcomTag
 
 
 def test_person_creation():
@@ -11,8 +11,8 @@ def test_person_creation():
     main_fact.sub_facts.append(name_fact)
     main_fact.sub_facts.append(birth_fact)
 
-    person = Person(main_fact)
+    person = Person.from_record(main_fact)
 
     assert person.xref_id == "I1"
     assert person.name == "John Doe"
-    assert person.birthday == "1 JAN 1990"
+    assert person.birth_date == "1 JAN 1990"

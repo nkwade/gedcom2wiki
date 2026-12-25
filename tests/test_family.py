@@ -1,5 +1,5 @@
-from gedcom2wiki.gedcom.fact import Fact, GedcomTag
-from gedcom2wiki.gedcom.family import Family
+from gedcom2wiki.gedcom.model import Fact, Family
+from gedcom2wiki.gedcom.tags import GedcomTag
 
 
 def test_family_creation():
@@ -9,7 +9,7 @@ def test_family_creation():
     child_fact = Fact(1, GedcomTag.CHIL, "I3")
 
     main_fact.sub_facts.extend([husb_fact, wife_fact, child_fact])
-    fam = Family(main_fact)
+    fam = Family.from_record(main_fact)
 
     assert fam.xref_id == "F1"
     assert fam.husb == "I1"
