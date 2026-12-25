@@ -1,4 +1,5 @@
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -138,6 +139,21 @@ def test_surnames_ignore_case(tmp_path):
     assert "Ann Lee" in page and "Bob LEE" in page
 
 
+def test_citations_are_folded(tmp_path):
+    tree = parse_text(
+        "0 HEAD\n0 @I1@ INDI\n1 CENS\n2 DATE 1900\n2 SOUR @S1@\n3 DATA\n"
+        "4 TEXT The whole page\n2 SOUR @S2@\n0 @S1@ SOUR\n1 TITL Census\n"
+        "0 @S2@ SOUR\n1 TITL Letter"
+    )
+    build_site(tree, tmp_path)
+    page = read(tmp_path, "persons", "@I1@.html")
+    [folded] = re.findall(r'<details class="citation">.*?</details>', page)
+    summary, details = folded.split("</summary>")
+    assert "Census" in summary
+    assert "The whole page" in details
+    assert "Letter" in page  # has nothing to fold
+
+
 def test_letters_can_be_collapsed(tmp_path):
     build_site(parse_text(WARNED), tmp_path)
     for name in ("persons", "families", "surnames", "places"):
@@ -204,6 +220,9 @@ def test_note_html_is_sanitized():
     )
     assert note == '<div class="note"><p>A <b>b</b></p></div>'
     assert "javascript" not in rich_text('<a href="javascript:x">y</a>')
+    # MyHeritage has links in its citations that only work on its own site
+    assert "href" not in rich_text('<a href="../record-1/ann">Ann</a>')
+    assert 'href="https://x.org"' in rich_text('<a href="https://x.org">Ann</a>')
     assert "&lt;ann@example.com&gt;" in rich_text("Ann <ann@example.com>\nnext line")
 
 

@@ -66,17 +66,28 @@
 {% if details %}
 <ul class="fact-details">
   {% for sub in details %}
-  <li><span class="label">{{ sub.label }}</span> {{ fact_value(sub) }} {{ when_where(sub) }} {{ fact_details(sub) }}</li>
+  <li>{{ fact_body(sub, sub.label) }}</li>
   {% endfor %}
 </ul>
 {% endif %}
+{% endmacro %}
+
+{# Citations are folded, because some programs copy the whole record into them #}
+{% macro fact_body(fact, label=None) %}
+{% set details = fact_details(fact)|trim %}
+{% set folded = fact.tag.name == 'SOUR' and details %}
+{% if folded %}<details class="citation"><summary>{% endif %}
+{% if label %}<span class="label">{{ label }}</span> {% endif %}{{ fact_value(fact) }} {{ when_where(fact) }}
+{% if folded %}</summary>{% endif %}
+{{ details }}
+{% if folded %}</details>{% endif %}
 {% endmacro %}
 
 {% macro fact_list(facts) %}
 <dl class="facts">
   {% for fact in facts %}
   <dt>{{ fact.label }}</dt>
-  <dd>{{ fact_value(fact) }} {{ when_where(fact) }} {{ fact_details(fact) }}</dd>
+  <dd>{{ fact_body(fact) }}</dd>
   {% endfor %}
 </dl>
 {% endmacro %}

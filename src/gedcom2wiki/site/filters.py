@@ -3,7 +3,7 @@
 import html
 import re
 import unicodedata
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import nh3
 from markupsafe import Markup, escape
@@ -58,9 +58,14 @@ def rich_text(value: str) -> Markup:
     """Format a note, keeping simple HTML that some programs put in them."""
     text = html.unescape(value)
     if HTML_TAG.search(text):
-        clean = nh3.clean(text, tags=NOTE_TAGS)
+        clean = nh3.clean(text, tags=NOTE_TAGS, attribute_filter=_keep_attribute)
         return Markup('<div class="note">{}</div>').format(Markup(clean))
     return Markup('<div class="note plain">{}</div>').format(escape(text))
+
+
+def _keep_attribute(_tag: str, name: str, value: str) -> str | None:
+    """Drop links relative to the website the note was written on."""
+    return None if name == "href" and not urlsplit(value).scheme else value
 
 
 def initial(name: str) -> str:

@@ -136,6 +136,8 @@ main > footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(-
 .days li { padding: .15rem 0; break-inside: avoid; }
 .days .year { display: inline-block; width: 3.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+.note a:not([href]) { color: inherit; }
+
 /* Lists */
 
 .list-tools {
@@ -204,11 +206,11 @@ main > footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(-
 /* The events of a life, joined by a line */
 
 .timeline { margin: 0; padding: 0; list-style: none; }
-.timeline li { position: relative; display: grid; grid-template-columns: 9.5rem 1fr; gap: 2.25rem; padding-bottom: 1rem; overflow-wrap: anywhere; }
-.timeline li::before { content: ""; position: absolute; top: .55rem; left: calc(10.6rem - 4px); width: 9px; height: 9px; background: var(--page); border: 2px solid var(--muted); border-radius: 50%; z-index: 1; }
-.timeline li.major::before { background: var(--accent); border-color: var(--accent); }
-.timeline li::after { content: ""; position: absolute; top: .8rem; bottom: -.8rem; left: 10.6rem; border-left: 1px solid var(--border); }
-.timeline li:last-child::after { display: none; }
+.timeline > li { position: relative; display: grid; grid-template-columns: 9.5rem 1fr; gap: 2.25rem; padding-bottom: 1rem; overflow-wrap: anywhere; }
+.timeline > li::before { content: ""; position: absolute; top: .55rem; left: calc(10.6rem - 4px); width: 9px; height: 9px; background: var(--page); border: 2px solid var(--muted); border-radius: 50%; z-index: 1; }
+.timeline > li.major::before { background: var(--accent); border-color: var(--accent); }
+.timeline > li::after { content: ""; position: absolute; top: .8rem; bottom: -.8rem; left: 10.6rem; border-left: 1px solid var(--border); }
+.timeline > li:last-child::after { display: none; }
 .timeline .date { text-align: right; font-variant-numeric: tabular-nums; }
 .timeline .age { display: block; color: var(--muted); font-size: .875rem; }
 .timeline .major .event { font-weight: 600; }
@@ -220,6 +222,8 @@ main > footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(-
 .facts .when { color: var(--muted); }
 .fact-details { margin: .25rem 0; padding: 0 0 0 .9rem; border-left: 2px solid var(--border); font-size: .925em; list-style: none; }
 .fact-details .label { color: var(--muted); }
+.citation { border: 0; }
+.citation summary { padding: 0; font: inherit; }
 
 .note { max-width: 42rem; margin-bottom: 1rem; }
 .note.plain { white-space: pre-line; }
@@ -403,9 +407,9 @@ summary:hover { color: var(--accent); }
   .article { display: block; }
   .infobox { margin-bottom: 1.5rem; }
   .infobox img { max-width: 14rem; }
-  .timeline li { grid-template-columns: 1fr; gap: .1rem; padding-left: 1.4rem; }
-  .timeline li::before { left: 0; }
-  .timeline li::after { left: 4px; }
+  .timeline > li { grid-template-columns: 1fr; gap: .1rem; padding-left: 1.4rem; }
+  .timeline > li::before { left: 0; }
+  .timeline > li::after { left: 4px; }
   .timeline .date { text-align: left; color: var(--muted); }
   .timeline .age { display: inline; margin-left: .6rem; }
   .issues li { grid-template-columns: 1fr; gap: 0; }
