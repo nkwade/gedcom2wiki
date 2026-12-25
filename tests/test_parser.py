@@ -63,6 +63,21 @@ def test_decode(encoding):
     assert decode("0 HEAD\n1 NOTE Café".encode(encoding)) == "0 HEAD\n1 NOTE Café"
 
 
+@pytest.mark.parametrize("character", ["é", "“", "😀"])
+@pytest.mark.parametrize("newline", [b"\n", b"\r\n", b"\r"])
+def test_decode_rejoins_characters_split_by_conc(character, newline):
+    encoded = character.encode()
+    for cut in range(1, len(encoded)):
+        lines = [
+            b"0 HEAD",
+            b"0 @I1@ INDI",
+            b"1 NOTE Caf\xc3\xa9 " + encoded[:cut],
+            b"2 CONC " + encoded[cut:] + b"end",
+        ]
+        tree = parse_text(decode(newline.join(lines)))
+        assert tree.persons["@I1@"].facts[0].value == f"Café {character}end"
+
+
 def test_empty_file_is_an_error():
     with pytest.raises(GedcomError):
         parse_text("")

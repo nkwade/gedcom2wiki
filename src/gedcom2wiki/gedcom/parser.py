@@ -16,6 +16,12 @@ log = logging.getLogger(__name__)
 # level, optional record ID, tag, optional value: "0 @I1@ INDI" or "2 DATE 1 JAN 1900"
 LINE = re.compile(r"\s*(\d{1,2})\s+(?:(@[^@\s]+@)\s+)?([A-Z0-9_]+)(?:\s(.*))?$")
 
+# MyHeritage wraps long values by bytes, which can cut a UTF-8 character in two:
+# its first bytes, the line break and CONC tag, then the rest of its bytes
+SPLIT_CHARACTER = re.compile(
+    rb"([\xc2-\xf4][\x80-\xbf]{0,2})((?:\r\n|\n|\r)\s*\d{1,2}\s+CONC )([\x80-\xbf]+)"
+)
+
 
 class GedcomError(ValueError):
     """The file has no GEDCOM records in it."""
@@ -45,7 +51,7 @@ def decode(data: bytes) -> str:
     if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         return data.decode("utf-16")
     try:
-        return data.decode("utf-8-sig")
+        return SPLIT_CHARACTER.sub(rb"\1\3\2", data).decode("utf-8-sig")
     except UnicodeDecodeError:
         log.warning("The file is not UTF-8; reading it as Windows-1252")
         return data.decode("cp1252", errors="replace")
