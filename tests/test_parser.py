@@ -31,6 +31,18 @@ def test_raw_line_breaks_continue_the_value():
     assert note("one\ntwo\n1901 was a year") == "one\ntwo\n1901 was a year"
 
 
+def test_text_that_looks_like_a_line_is_not_a_fact():
+    assert note("one\n12 MEN went") == "one\n12 MEN went"
+
+
+def test_spacing_around_values_is_dropped():
+    tree = parse_text(
+        "0 HEAD\n0 @I1@ INDI\n1 BIRT\n2 DATE        1306 \n0 @F1@ FAM\n1 HUSB @I1@ "
+    )
+    assert tree.persons["@I1@"].birth_date == "1306"
+    assert tree.persons["@I1@"].fams == ["@F1@"]
+
+
 def test_facts_nest_by_level():
     tree = parse_text(
         "0 HEAD\n0 @I1@ INDI\n1 BIRT\n2 DATE 1900\n2 SOUR @S1@\n3 PAGE 4\n1 SEX F"

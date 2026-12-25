@@ -13,7 +13,7 @@ from gedcom2wiki.gedcom.tags import GedcomTag
 log = logging.getLogger(__name__)
 
 # level, optional record ID, tag, optional value: "0 @I1@ INDI" or "2 DATE 1 JAN 1900"
-LINE = re.compile(r"\s*(\d{1,2})\s+(?:(@[^@\s]+@)\s+)?(\w+)(?: (.*))?$")
+LINE = re.compile(r"\s*(\d{1,2})\s+(?:(@[^@\s]+@)\s+)?([A-Z0-9_]+)(?:\s(.*))?$")
 
 
 class GedcomError(ValueError):
@@ -52,12 +52,14 @@ def decode(data: bytes) -> str:
 
 def _build_records(lines: Iterable[str]) -> list[Fact]:
     records: list[Fact] = []
+    facts: list[Fact] = []
     stack: list[Fact] = []  # the current line's ancestors, outermost first
     unknown_tags: Counter[str] = Counter()
 
     for line in lines:
         match = LINE.match(line)
-        if not match:
+        # A level can only go one deeper than the line above, so "12 MEN" is just text
+        if not match or int(match[1]) > (stack[-1].level + 1 if stack else 0):
             if stack and line.strip():  # a line break inside the previous value
                 stack[-1].value += f"\n{line.strip()}"
             continue
@@ -77,9 +79,13 @@ def _build_records(lines: Iterable[str]) -> list[Fact]:
             stack.pop()
         if stack:
             stack[-1].sub_facts.append(fact)
-        elif fact.level == 0:
+        else:
             records.append(fact)
         stack.append(fact)
+        facts.append(fact)
+
+    for fact in facts:  # only now, as CONC lines rely on trailing spaces
+        fact.value = "\n".join(" ".join(v.split()) for v in fact.value.split("\n"))
 
     if unknown_tags:
         log.info("Unknown tags, shown as 'Other': %s", dict(unknown_tags.most_common()))
