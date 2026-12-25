@@ -1,0 +1,36 @@
+[project]
+name = "gedcom2wiki"
+version = "0.2.0"
+description = "Turn a GEDCOM file into a browsable, wiki-style family tree website."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "markupsafe>=3.0",
+    "pillow>=11.0",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+llm = ["ollama>=0.5"]
+
+[project.scripts]
+gedcom2wiki = "gedcom2wiki.cli:cli"
+
+[project.urls]
+Repository = "https://github.com/nkwade/gedcom2wiki"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.14", "ty>=1.5", "types-requests>=2.32"]
+
+[build-system]
+requires = ["uv_build>=0.11.1,<0.15"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PTH", "RUF"]
+ignore = ["E501"] # line length is the formatter's job
