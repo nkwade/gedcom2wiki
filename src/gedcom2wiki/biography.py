@@ -30,6 +30,8 @@ comprehensive but concise biography based on genealogical records. Follow these 
 10. Start with birth and early life, then cover adult life and accomplishments
 11. End with information about death if applicable
 12. Use transitional phrases to connect different life events
+13. Write plain text only, without a title or Markdown formatting
+14. Never state that someone is living unless the facts say so
 
 Here are the facts about the subject:
 
@@ -47,11 +49,14 @@ def gather_context(person: Person, tree: FamilyTree) -> str:
     def name_of(person_id: str) -> str:
         return tree.persons[person_id].name or "Unknown"
 
+    death = person.death_date or (
+        "Deceased, date unknown" if person.is_deceased else "Not recorded"
+    )
     lines = [
         f"Subject: {person.name or 'Unknown'}",
         f"Sex: {person.sex.value if person.sex else 'Unknown'}",
         f"Birth: {person.birth_date or 'Unknown'}",
-        f"Death: {person.death}",
+        f"Death: {death}",
     ]
 
     for period in life_periods(person, skip=SUMMARY_TAGS):

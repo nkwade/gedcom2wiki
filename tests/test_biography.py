@@ -34,6 +34,13 @@ def test_context_handles_missing_relatives(edge_tree):
         assert biography.gather_context(person, edge_tree)
 
 
+def test_context_is_clear_about_deaths_without_a_date(edge_tree):
+    context = biography.gather_context(edge_tree.persons["@I2@"], edge_tree)
+    assert "Death: Deceased, date unknown" in context
+    context = biography.gather_context(edge_tree.persons["@I1@"], edge_tree)
+    assert "Death: Not recorded" in context
+
+
 def test_missing_model_is_downloaded(monkeypatch, pulled):
     monkeypatch.setattr(ollama, "show", fail_with(ollama.ResponseError("none", 404)))
     biography.prepare("some-model")
