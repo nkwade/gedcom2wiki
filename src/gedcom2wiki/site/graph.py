@@ -54,7 +54,7 @@ def tree_data(
         },
         "surnames": surnames or [],
         "places": [
-            [place.name, place.slug, _position(place), _event_counts(place)]
+            [place.name, place.slug, _position(place), event_counts(place)]
             for place in places or []
         ],
     }
@@ -71,7 +71,8 @@ def _position(place: Place) -> list | None:
     return [location.lat, location.lon, int(location.approximate)]
 
 
-def _event_counts(place: Place) -> list[int]:
+def event_counts(place: Place) -> list[int]:
+    """Return the number of births, marriages, deaths, burials and other events."""
     counts = Counter(MAP_EVENTS.get(event.fact.tag, OTHER) for event in place.events)
     return [counts[kind] for kind in range(OTHER + 1)]
 

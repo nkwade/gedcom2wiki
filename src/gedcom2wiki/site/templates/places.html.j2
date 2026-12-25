@@ -6,12 +6,12 @@
 {% block before_list %}
 {% if letters %}
 <div class="map-tools" role="group" aria-label="Show on the map">
-  {% for kind, name in [(0, 'Births'), (1, 'Marriages'), (2, 'Deaths'), (3, 'Burials'), (4, 'Other')] %}
+  {% for kind, name in [(0, 'Births'), (1, 'Marriages'), (2, 'Deaths'), (3, 'Burials'), (4, 'Other')] if kinds[kind] %}
   <label class="chip"><input type="checkbox" value="{{ kind }}" checked> {{ name }}</label>
   {% endfor %}
 </div>
 {% include "map.html.j2" %}
-<p class="hint">Hollow pins are approximate: only the region or country is known, or the place is a guess from the name of a building.
+<p class="hint">Hollow pins are approximate: only the region or country is known, or the town is a guess.
   Positions come from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and were looked up offline.
   Drag to move, and hold Ctrl or ⌘ while scrolling to zoom.</p>
 {% if not_found %}

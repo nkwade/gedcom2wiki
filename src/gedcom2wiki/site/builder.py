@@ -22,7 +22,7 @@ from gedcom2wiki.gedcom.model import Fact, FamilyTree, Person
 from gedcom2wiki.gedcom.tags import GedcomTag
 from gedcom2wiki.places import Place, collect_places, place_key, slugs
 from gedcom2wiki.site import filters, overview, prose
-from gedcom2wiki.site.graph import tree_script
+from gedcom2wiki.site.graph import event_counts, tree_script
 from gedcom2wiki.timeline import life_events
 from gedcom2wiki.validation import Report, validate, warnings_by_person
 
@@ -234,6 +234,9 @@ class SiteBuilder:
             ],
             template="places",
             not_found=[p for p in places if p.location is None],
+            kinds=[
+                any(counts) for counts in zip(*map(event_counts, places), strict=True)
+            ],
         )
         if tree.sources:
             sources = sorted(
