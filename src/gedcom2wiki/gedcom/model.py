@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from enum import Enum
@@ -56,6 +57,19 @@ class Fact:
         return ", ".join(part.strip() for part in parts if part.strip()) or None
 
     @property
+    def coordinates(self) -> tuple[float, float] | None:
+        """The latitude and longitude, if the place has them: "N51.5" and "W0.1"."""
+        place = self.find(GedcomTag.PLAC)
+        position = place.find(GedcomTag.MAP) if place else None
+        if position is None:
+            return None
+        latitude = _degrees(position.value_of(GedcomTag.LATI), "S", 90)
+        longitude = _degrees(position.value_of(GedcomTag.LONG), "W", 180)
+        if latitude is None or longitude is None:
+            return None
+        return latitude, longitude
+
+    @property
     def label(self) -> str:
         """What to call the fact, using the TYPE that generic events carry."""
         if self.tag in (GedcomTag.EVEN, GedcomTag.FACT):
@@ -68,6 +82,13 @@ class Fact:
         if self.tag is GedcomTag.DIV and self.value == "N":
             return False
         return self.tag not in HIDDEN_TAGS and not self.tag.name.startswith("_")
+
+
+def _degrees(text: str | None, negative: str, limit: int) -> float | None:
+    match = re.fullmatch(r"([NSEW]?)\s*(-?\d{1,3}(?:\.\d+)?)", (text or "").upper())
+    if not match or abs(degrees := float(match[2])) > limit:
+        return None
+    return -degrees if match[1] == negative else degrees
 
 
 def _photo_urls(media: Fact) -> list[str]:
@@ -97,6 +118,9 @@ class Person:
     facts: list[Fact] = field(default_factory=list)
     famc: list[str] = field(default_factory=list)  # families they are a child in
     fams: list[str] = field(default_factory=list)  # families they are a spouse in
+
+    def first(self, tag: GedcomTag) -> Fact | None:
+        return next((fact for fact in self.facts if fact.tag is tag), None)
 
     @property
     def display_name(self) -> str:
@@ -162,6 +186,9 @@ class Family:
     children: list[str] = field(default_factory=list)
     facts: list[Fact] = field(default_factory=list)
     name: str = UNKNOWN
+
+    def first(self, tag: GedcomTag) -> Fact | None:
+        return next((fact for fact in self.facts if fact.tag is tag), None)
 
     @property
     def parents(self) -> list[str]:

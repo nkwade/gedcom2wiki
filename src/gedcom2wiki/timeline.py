@@ -120,7 +120,7 @@ def _family_events(person: Person, tree: FamilyTree) -> Iterator[LifeEvent]:
             relative = tree.persons[person_id]
             relation = words.get(relative.sex or Sex.U, word)
             if _lived_to_see(person, relative.death_date):
-                death = _first(relative, GedcomTag.DEAT)
+                death = relative.first(GedcomTag.DEAT)
                 yield LifeEvent(
                     f"Death of {relation}",
                     relative.death_date,
@@ -138,7 +138,7 @@ def _family_events(person: Person, tree: FamilyTree) -> Iterator[LifeEvent]:
         for child_id in children:
             child = tree.persons[child_id]
             if extract_year(child.birth_date) is not None:
-                birth = _first(child, GedcomTag.BIRT)
+                birth = child.first(GedcomTag.BIRT)
                 yield LifeEvent(
                     f"Birth of {child_word(child)}",
                     child.birth_date,
@@ -169,10 +169,6 @@ def _lived_to_see(person: Person, date: str | None) -> bool:
     if year == death and 0 in (*sort_key(date), *sort_key(person.death_date)):
         return False
     return sort_key(date) < sort_key(person.death_date)
-
-
-def _first(person: Person, tag: GedcomTag) -> Fact | None:
-    return next((fact for fact in person.facts if fact.tag is tag), None)
 
 
 def child_word(person: Person) -> str:
