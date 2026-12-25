@@ -2,7 +2,7 @@
 
 import logging
 
-from ollama import ResponseError, generate, pull
+import ollama
 
 from gedcom2wiki.gedcom.model import FamilyTree, Person
 from gedcom2wiki.gedcom.tags import GedcomTag
@@ -10,7 +10,10 @@ from gedcom2wiki.timeline import life_periods
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "llama3.1:8b"
+
+class BiographyError(RuntimeError):
+    """Ollama is not running, or the model is not available."""
+
 
 PROMPT = """You are a professional genealogist and biographer. Your task is to write a
 comprehensive but concise biography based on genealogical records. Follow these guidelines:
@@ -90,13 +93,26 @@ def gather_context(person: Person, tree: FamilyTree) -> str:
     return "\n".join(lines)
 
 
-def generate_bio(person: Person, tree: FamilyTree, model: str = DEFAULT_MODEL) -> str:
-    log.info("Generating a biography for %s", person.display_name)
+def prepare(model: str) -> None:
+    """Check that Ollama is running and has the model, downloading it if needed."""
+    try:
+        try:
+            ollama.show(model)
+        except ollama.ResponseError as error:
+            if error.status_code != 404:
+                raise
+            log.warning("Downloading the model %s; this can take a while", model)
+            ollama.pull(model)
+    except (ConnectionError, ollama.ResponseError) as error:
+        raise BiographyError(f"Cannot use Ollama model {model}: {error}") from error
+
+
+def generate_bio(person: Person, tree: FamilyTree, model: str) -> str | None:
+    """Return a biography, or None if the model could not write one."""
+    log.info("Writing a biography for %s", person.display_name)
     prompt = PROMPT.format(context=gather_context(person, tree))
     try:
-        response = generate(model=model, prompt=prompt)
-    except ResponseError as error:
-        log.error("Ollama error: %s", error.error)
-        if error.status_code == 404:
-            pull(model)
-    return response.response or ""
+        return ollama.generate(model=model, prompt=prompt).response or None
+    except (ConnectionError, ollama.ResponseError) as error:
+        log.warning("No biography for %s: %s", person.display_name, error)
+        return None

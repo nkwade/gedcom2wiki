@@ -180,7 +180,7 @@ def render_person_page(
     if use_llm:
         from gedcom2wiki.biography import generate_bio
 
-        bio = generate_bio(person, family_tree)
+        bio = generate_bio(person, family_tree, "llama3.1:8b")
         bio_section = f"<h2>Biography</h2><p>{bio}</p>"
 
     content = f"""
